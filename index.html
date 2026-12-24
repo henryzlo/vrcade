@@ -2,19 +2,20 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vrcade · Knockdown</title>
+<title>Vrcade</title>
 <style>
-  body {margin:0;background:#120e32;color:white;font:16px system-ui;overflow:hidden}
-  header,footer {position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  header {top:4vh}
-  footer {bottom:4vh;justify-content:center;text-shadow:0 2px 5px #090630;text-align:center}
-  b {font:bold italic clamp(23px,4vw,42px) system-ui;letter-spacing:-.06em}
-  small {display:block;font-weight:700;letter-spacing:.25em;color:#60ffe6}
-  button {background:#61ffdf;color:#101137;font:700 16px system-ui;cursor:pointer;border:0;border-radius:24px;padding:12px 22px}
-  #reset {background:#211942;border:1px solid #988eca;color:white}
-  canvas {touch-action:none;cursor:grab}
+body{margin:0;background:#050912;color:#fff;font:16px system-ui;overflow:hidden}
+header,footer{position:fixed;left:0;right:0;padding:3vh 4vw;display:flex;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:none}
+header{top:0;background:linear-gradient(#030716cc,transparent)}
+footer{bottom:0;background:linear-gradient(transparent,#030716ed);justify-content:center;text-align:center;font-size:14px;text-shadow:0 2px 4px black}
+b{font:900 italic 26px system-ui;letter-spacing:-.06em;margin-right:auto}
+a,button{font:600 14px system-ui;color:white;background:#101a2ece;border:1px solid #ffffff45;padding:9px 16px;border-radius:24px;text-decoration:none;cursor:pointer;pointer-events:auto}
+.active,#enter{background:#a7ffea;color:#061521}
+canvas{touch-action:none;cursor:crosshair}
+#status{width:100%;text-transform:uppercase;font:bold 14px monospace;letter-spacing:.14em;color:#afffed}
+@media(max-width:620px){b{width:100%;font-size:20px}a,button{padding:7px 10px;font-size:12px}}
 </style>
-<header><div><b>VRCADE</b><small>KNOCKDOWN</small></div><button id="reset">Reset</button></header>
-<footer><span id="hint">Loading playground…</span><button hidden id="enter">Enter VR</button></footer>
+<header><b>VRCADE</b><a href="./">Deep Space</a><a href="?city">Manhattan</a><button id="reset">Reset</button><button id="enter" hidden>Enter VR</button></header>
+<footer><div id="status">Loading…</div><span id="hint"></span></footer>
 <script type="module" src="./game.js"></script>
 </html>
