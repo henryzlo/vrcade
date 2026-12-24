@@ -1,12 +1,26 @@
 # Vrcade
 
-[Play in Quest Browser or on desktop](https://henryzlo.github.io/vrcade/). Choose a game before entering VR. Exit immersive mode to switch.
+[Open the arcade](https://henryzlo.github.io/vrcade/) in Quest Browser, choose a game, then select **Enter VR**. Press a trigger to dismiss the control card. On desktop, click **Controls** or press **H**.
 
-- **Deep Space** — Look and hold a trigger to fly. Grip reverses. Approach all three planets, then cross the event horizon to return to the start. The lensing shader approximates Schwarzschild light paths. Planet sizes, distances and flight are fictional.
-- **Manhattan** — Point and hold a trigger per building. Move your hands together to smash, squeeze grip to crush, or use the stick to stretch. An empty hand's stick flies. A or X resets.
+| Quest control | Manhattan and Deep Space | Spell Lab |
+| --- | --- | --- |
+| Show or hide help | Tap B | Click the right thumbstick |
+| Exit VR to switch games | Hold B for 1.25 seconds | Hold the right thumbstick down for 1.25 seconds |
 
-- **Spell Lab** — A or X cycles each hand between gravity well (purple), fire (gold) and slice (mint). Trigger casts, grip pulls blocks, B toggles gravity and Y restores the arena. Three fireballs overload a well. Slice it to detonate early.
+## [Manhattan](https://henryzlo.github.io/vrcade/?city)
 
-Serve this directory on localhost for desktop testing. Push to main to publish via GitHub Pages. No build step.
+Aim each hand and hold its trigger to lift a building. Swing two together to smash them, release to throw, or squeeze the grip to crush. The stick rotates and stretches a held tower. A or X flips it. An empty hand's stick flies and turns. Tap Y to switch between street and rooftop views. Hold Y for one second to reset.
 
-Building outlines and roof heights from [NYC Open Data, Building Footprints](https://data.cityofnewyork.us/d/5zhs-2jue), clipped to a 300 m radius around the approximate midpoint of PS 267 and St. Catherine’s Park (using the mean of each footprint’s vertices), rotated to the street grid and rounded to local meters. Missing or zero heights default to 14 m. Streets and building surfaces are illustrative.
+Building outlines and roof heights come from [NYC Open Data](https://data.cityofnewyork.us/d/5zhs-2jue), clipped to a 300 m radius around the approximate midpoint of PS 267 and St. Catherine’s Park using the mean of each footprint’s vertices. Missing or zero heights default to 14 m. Streets and façades are illustrative. Impacts use oriented boxes around the footprints.
+
+## [Deep Space](https://henryzlo.github.io/vrcade/)
+
+Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sideways to turn. Fly near three planets, then enter the black hole to jump to a rearranged system. An early dive brings you home with scans intact. Lensing approximates Schwarzschild light paths. Scales and flight are fictional.
+
+## [Spell Lab](https://henryzlo.github.io/vrcade/?magic)
+
+A or X cycles that hand’s spell. Trigger casts, grip moves wells or blocks, B toggles low gravity and Y resets. Feed three fireballs to a well for an overload or slice it to detonate early. Cut hot blocks to launch explosive fragments.
+
+## Development
+
+Serve this directory on localhost for desktop testing. Push to main to publish via GitHub Pages. The browser loads Three.js and Cannon directly from jsDelivr. No build step.

@@ -1,4 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+import {hud} from './hud.js'
 const magic = location.search === '?magic'
 const city = location.search === '?city'
 document.links[magic?2:+city].className = 'active'
@@ -17,10 +18,13 @@ function resize() {
 }
 resize()
 window.onresize = resize
-const keys = new Set()
-window.onkeydown = e => keys.add(e.code)
+const keys = new Set(), taps = new Set()
+window.onkeydown = e => {
+  keys.add(e.code)
+  if(!e.repeat)taps.add(e.code)
+}
 window.onkeyup = e => keys.delete(e.code)
-window.onblur = () => keys.clear()
+window.onblur = () => {keys.clear();taps.clear()}
 const hands = [0,1].map(i => {
   const controller = renderer.xr.getController(i)
   rig.add(controller)
@@ -56,6 +60,7 @@ canvas.onpointermove = e => {
 canvas.onlostpointercapture = () => look=hands[0].held=false
 const status = document.querySelector('#status'), enter = document.querySelector('#enter')
 const game = await (magic ? import('./magic.js') : city ? import('./city.js') : import('./space.js')).then(m=>m.start(T,scene,rig,hands))
+const help=hud(T,camera,renderer,game,hands,magic?'right stick':'B')
 const vr = await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)
 enter.hidden = !vr
 document.querySelector('#hint').textContent = vr ? game.vr : game.desktop
@@ -87,7 +92,14 @@ renderer.setAnimationLoop(()=>{
   }
   const forward = camera.getWorldDirection(new T.Vector3())
   const pos = camera.getWorldPosition(new T.Vector3())
-  const message = game.step(dt,pos,forward,keys,xr)
+  if(help(xr,status.textContent)){
+    taps.clear()
+    renderer.render(scene,camera)
+    return
+  }
+  const input=taps.size?new Set([...keys,...taps]):keys
+  taps.clear()
+  const message = game.step(dt,pos,forward,input,xr,camera)
   if (status.textContent!==message) status.textContent=message
   renderer.render(scene,camera)
 })

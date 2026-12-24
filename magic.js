@@ -1,6 +1,8 @@
+import {sparks} from './sparks.js'
 import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js'
 
 export function start(T,scene,rig,hands){
+  const fx=sparks(T,scene)
   const V=T.Vector3
   const world=new C.World({gravity:new C.Vec3(0,-6,0),allowSleep:true})
   world.defaultContactMaterial.restitution=.25
@@ -34,6 +36,12 @@ export function start(T,scene,rig,hands){
   const points=Array.from({length:1800},()=>new V().randomDirection().multiplyScalar(23))
   scene.add(new T.Points(new T.BufferGeometry().setFromPoints(points),new T.PointsMaterial({size:.05,color:0xffccfc})))
   const blocks=[],fires=[],holes=[],waves=[]
+  const aura=new T.MeshBasicMaterial({color:0xb696ff,transparent:true,opacity:.78,depthTest:false,depthWrite:false})
+  const chargeAura=aura.clone()
+  chargeAura.color.setHex(0xffbb47)
+  const core=basic(0x02000c),charged=basic(0xff7828)
+  let notice='',timer=0,restock=0
+  function announce(text){notice=text;timer=1.75}
   const edge=new T.EdgesGeometry(cube)
   const lines=new T.LineBasicMaterial({color:0xffe9bd})
   const mats=[0x8d66dc,0x24869f,0xca5962].map(color=>new T.MeshStandardMaterial({color}))
@@ -43,7 +51,9 @@ export function start(T,scene,rig,hands){
     const body=new C.Body({mass:Math.max(.1,size.x*size.y*size.z),shape:new C.Box(new C.Vec3(size.x/2,size.y/2,size.z/2))})
     body.position.copy(p);body.velocity.copy(velocity)
     world.addBody(body)
-    blocks.push({m,body,heat,mat})
+    const piece={m,body,heat,mat}
+    blocks.push(piece)
+    return piece
   }
   function remove(list,item){
     list.splice(list.indexOf(item),1)
@@ -52,7 +62,12 @@ export function start(T,scene,rig,hands){
     for(const h of hands)if(h.grab===item)h.grab=null
   }
   function blast(p,power){
-    waves.push({m:mesh(hoop,gold,p,.1),life:.45})
+    fx.emit(p,0xff922b,90,.3,power*1.8,.09,.66)
+    for(const tilt of [0,Math.PI/2]){
+      const m=mesh(hoop,gold,p,.1)
+      m.rotation.x=tilt
+      waves.push({m,life:.45})
+    }
     for(const b of blocks){
       const v=b.m.position.clone().sub(p)
       if(v.length()>power)continue
@@ -63,19 +78,30 @@ export function start(T,scene,rig,hands){
     }
   }
   function detonate(hole){
+    announce(hole.charge===3?'Overload!':hole.charge?'Charged rupture':'Gravity burst')
     blast(hole.m.position,5+hole.charge*3)
     remove(holes,hole)
+  }
+  function aim(h,list){
+    const hit=h.ray.intersectObjects(list.map(o=>o.m),false)[0]
+    return list.find(o=>o.m===hit?.object)
+  }
+  function placement(h,distance){
+    const p=h.ray.ray.at(distance,new V())
+    p.y=Math.max(p.y,.65)
+    return p
   }
   function cast(h){
     const ray=h.ray.ray
     if(h.spell===0){
       if(holes.length===3)detonate(holes[0])
-      const m=mesh(sphere,basic(0x010008),ray.at(4,new V()),.43)
-      for(const tilt of [.35,1.25]){
-        const ring=new T.Mesh(hoop,violet)
-        ring.scale.setScalar(1.6);ring.rotation.x=tilt;m.add(ring)
+      const m=mesh(sphere,core,placement(h,4),.43)
+      for(const tilt of [.35,1.25,2.15]){
+        const ring=new T.Mesh(hoop,aura)
+        ring.renderOrder=5;ring.scale.setScalar(1.6);ring.rotation.x=tilt;m.add(ring)
       }
-      holes.push({m,charge:0,life:14})
+      holes.push({m,charge:0,life:18})
+      announce('Feed the well fire · 0/3')
     }else if(h.spell===1){
       const m=mesh(sphere,gold,ray.at(.45,new V()),.16)
       const glow=new T.Mesh(sphere,flame)
@@ -94,6 +120,8 @@ export function start(T,scene,rig,hands){
       const fire=fires.find(o=>o.m===hit.object)
       if(fire){blast(hit.point,6);remove(fires,fire);return}
       const b=blocks.find(o=>o.m===hit.object)
+      const hot=b.heat>0
+      fx.emit(hit.point,hot?0xff7a11:0x57ffdb,42,.08,5,.055)
       const size=b.m.scale.clone()
       const axis=size.x>=size.y&&size.x>=size.z?'x':size.y>=size.z?'y':'z'
       if(size[axis]<.25||blocks.length>=85)return
@@ -103,9 +131,17 @@ export function start(T,scene,rig,hands){
         const offset=new V()
         offset[axis]=sign
         offset.applyQuaternion(b.m.quaternion)
-        block(b.m.position.clone().addScaledVector(offset,size[axis]/2),size,b.mat,
-          new V().copy(b.body.velocity).addScaledVector(offset,2),b.heat)
-        blocks.at(-1).body.quaternion.copy(b.body.quaternion)
+        const shard=block(b.m.position.clone().addScaledVector(offset,size[axis]/2),size,b.mat,
+          new V().copy(b.body.velocity).addScaledVector(offset,hot?8:2),b.heat)
+        shard.body.quaternion.copy(b.body.quaternion)
+        shard.body.angularVelocity.copy(b.body.angularVelocity)
+        if(hot){
+          announce('Molten split · Impact ignites nearby blocks')
+          shard.fuse=1.5
+          shard.body.addEventListener('collide',e=>{
+            if(shard.fuse>0&&e.contact.getImpactVelocityAlongNormal()>2)shard.ignite=true
+          })
+        }
       }
     }
   }
@@ -116,19 +152,48 @@ export function start(T,scene,rig,hands){
     h.beam=mesh(cube,ice,new V(),1)
   })
   function reset(){
+    fx.clear()
+    timer=restock=0
     world.gravity.y=-6
     for(const list of [blocks,holes,fires,waves])while(list.length)remove(list,list[0])
     rig.position.set(0,0,0)
+    stack(0)
+  }
+  function stack(height){
     for(let x=-2;x<=2;x++)for(let y=0;y<4-Math.abs(x);y++)
-      block(new V(x*.88,.42+y*.83,-5),new V(.8,.8,.8),mats[(x+y+3)%3])
-    for(const x of [-2.4,2.4])block(new V(x,.55,-3),new V(1,1,1),mats[1])
+      block(new V(x*.88,height+.42+y*.83,-5),new V(.8,.8,.8),mats[(x+y+3)%3])
+    // A pair of bridges to pull apart or slice through the supports.
+    for(const x of [-3,3]){
+      for(const dx of [-.7,.7])block(new V(x+dx,height+.66,-4),new V(.46,1.3,.7),mats[1])
+      block(new V(x,height+1.55,-4),new V(2,.45,.75),mats[0])
+      block(new V(x,height+2.1,-4),new V(.56,.56,.56),mats[2])
+    }
   }
   let toggle=false
   return {
     reset,
-    desktop:'1 Well · 2 Fire · 3 Slice · Click to cast · Hold G to grab · L low gravity · Right drag to look',
-    vr:'A/X cycle hand spell · Trigger cast · Grip grab · B low gravity · Y reset · Feed fire to a well, then slice',
+    title:'Spell Lab',
+    controls:[
+      ['A / X','Cycle each hand’s spell'],
+      ['Trigger','Cast • Hold for rapid fire'],
+      ['Grip','Drag a well or throw a block'],
+      ['B / Y','Toggle low gravity • Reset'],
+      ['Purple + gold','Feed 3 fireballs to overload'],
+      ['Mint blade','Cut hot blocks or rupture a well']
+    ],
+    mouse:[
+      ['1 / 2 / 3','Gravity well • Fire • Slice'],
+      ['Left click','Cast • Hold for rapid fire'],
+      ['Hold G','Drag a well or throw a block'],
+      ['L • Right drag','Low gravity • Look around'],
+      ['Well + fire','Feed 3 fireballs to overload'],
+      ['Slice','Cut hot blocks or rupture a well']
+    ],
+    desktop:'1 Well · 2 Fire · 3 Slice · Click to cast · G drag wells or blocks · L low gravity · Right drag to look',
+    vr:'A/X cycle hand spell · Trigger cast · Grip drag · Hold right stick click to exit VR',
     step(dt,pos,forward,keys,xr){
+      fx.step(dt)
+      timer-=dt
       const buttons=h=>h.source?.gamepad?.buttons
       const low=keys.has('KeyL')||hands.some(h=>h.source?.handedness==='right'&&buttons(h)?.[5]?.pressed)
       if(low&&!toggle){
@@ -154,10 +219,12 @@ export function start(T,scene,rig,hands){
         h.down=h.held
         if(h.grip||keys.has('KeyG')){
           if(!h.grab){
-            const hit=h.ray.intersectObjects(blocks.map(b=>b.m),false)[0]
-            h.grab=blocks.find(b=>b.m===hit?.object&&!hands.some(o=>o.grab===b))
+            const target=aim(h,holes)||aim(h,blocks)
+            if(target&&!hands.some(o=>o.grab===target))h.grab=target
           }
-          if(h.grab){
+          if(h.grab&&!h.grab.body){
+            h.grab.m.position.lerp(placement(h,4),1-Math.exp(-dt*12))
+          }else if(h.grab){
             const b=h.grab.body
             b.wakeUp()
             b.velocity.copy(ray.at(2.6,new V()).sub(b.position).multiplyScalar(8).clampLength(0,14))
@@ -172,7 +239,9 @@ export function start(T,scene,rig,hands){
       }
       for(const hole of [...holes]){
         hole.life-=dt
-        hole.m.rotation.z+=dt
+        hole.m.rotation.z+=dt*(1+hole.charge)
+        hole.m.scale.setScalar(.43+.12*hole.charge+.025*Math.sin(hole.life*(6+hole.charge*5)))
+        if(hole.charge)fx.emit(hole.m.position,0xffaa25,2,1,-1.4,.05,.55)
         if(hole.life<0){detonate(hole);continue}
         for(const o of [...blocks,...fires]){
           const delta=hole.m.position.clone().sub(o.m.position)
@@ -181,7 +250,9 @@ export function start(T,scene,rig,hands){
           if(!o.body&&r<1.15){
             remove(fires,o)
             hole.m.scale.setScalar(.43+.12*(++hole.charge))
-            hole.m.children.forEach(ring=>ring.material=gold)
+            hole.m.children[hole.charge-1].material=chargeAura
+            fx.emit(hole.m.position,0xffbb33,46,1.5,-2.5,.07)
+            announce('Well charged · '+hole.charge+'/3 · Slice to detonate')
             if(hole.charge>=3){detonate(hole);break}
             continue
           }
@@ -192,11 +263,16 @@ export function start(T,scene,rig,hands){
         }
       }
       for(const f of [...fires]){
+        fx.emit(f.m.position,0xff6c1f,6,.12,.75,.075,.33)
         f.m.position.addScaledVector(f.v,dt)
         f.m.lookAt(f.m.position.clone().add(f.v))
         f.life-=dt
         if(f.life<0){remove(fires,f);continue}
-        if(holes.some(o=>o.m.position.distanceTo(f.m.position)<3.2))continue
+        // Aimed shots pass through orbiting debris. Near misses still ignite blocks.
+        if(holes.some(o=>{
+          const to=o.m.position.clone().sub(f.m.position)
+          return to.length()<1.15||(to.dot(f.v)>0&&to.cross(f.v).length()<1.15*f.v.length())
+        }))continue
         if(f.m.position.y<0||blocks.some(b=>b.m.position.distanceTo(f.m.position)<.15+b.m.scale.length()*.36)){
           blast(f.m.position,4);remove(fires,f)
         }
@@ -208,10 +284,20 @@ export function start(T,scene,rig,hands){
       world.step(1/90,dt,8)
       for(const b of [...blocks]){
         b.m.position.copy(b.body.position);b.m.quaternion.copy(b.body.quaternion)
-        b.heat-=dt;b.m.material=b.heat>0?gold:b.mat
+        if(b.ignite){
+          b.ignite=false;b.fuse=0
+          blast(b.m.position,3)
+        }
+        if(b.fuse>0)b.fuse-=dt
+        b.heat-=dt
+        b.m.material=b.fuse>0?charged:b.heat>0?gold:b.mat
         if(b.m.position.y < -6)remove(blocks,b)
       }
-      return names[hands[0].spell]+' · '+(world.gravity.y===-6?'Normal':'Low')+' gravity · '+blocks.length+' pieces'
+      restock=blocks.length<6?restock+dt:0
+      if(restock>2){stack(3);restock=0;announce('Fresh blocks incoming')}
+      if(timer>0)return notice
+      const spells=xr?hands.map(h=>(h.source?.handedness==='left'?'L ':'R ')+names[h.spell]).join('  /  '):names[hands[0].spell]
+      return spells+' · '+(world.gravity.y===-6?'Normal':'Low')+' gravity · '+blocks.length+' pieces'
     }
   }
 }

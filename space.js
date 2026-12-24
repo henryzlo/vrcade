@@ -1,4 +1,6 @@
+import {sparks} from './sparks.js'
 export function start(T,scene,rig,hands) {
+  const fx=sparks(T,scene)
   const V = T.Vector3
   const hole = new V(0,0,-95)
   function paint(w,h,draw) {
@@ -30,16 +32,16 @@ export function start(T,scene,rig,hands) {
     }
   })
   // Trace null rays in the orbital plane. u is Schwarzschild radius / distance.
-  const time={value:0}
+  const time={value:0},warp={value:0},phase={value:0}
   const space=new T.Mesh(new T.SphereGeometry(1400,32,24),new T.ShaderMaterial({
-    side:T.BackSide, depthWrite:false, uniforms:{sky:{value:sky},hole:{value:hole},time},
-    vertexShader:`varying vec3 ray;
+    side:T.BackSide, depthWrite:false, uniforms:{sky:{value:sky},hole:{value:hole},time,warp,phase},
+    vertexShader:`varying vec3 ray,sight;
       void main(){vec4 p=modelMatrix*vec4(position,1.);ray=p.xyz-cameraPosition;
-        gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`varying vec3 ray;
+        sight=(viewMatrix*p).xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`varying vec3 ray,sight;
     uniform sampler2D sky;
     uniform vec3 hole;
-    uniform float time;
+    uniform float time, warp, phase;
     vec3 stars(vec3 d){
       return texture2D(sky,vec2(.5+atan(d.z,d.x)/6.283,.5+asin(clamp(d.y,-1.,1.))/3.14159)).rgb;
     }
@@ -48,7 +50,7 @@ export function start(T,scene,rig,hands) {
       float u=5./length(origin);
       vec3 a=normalize(origin);
       float mu=dot(a,d);
-      vec3 b=normalize(d-a*mu);
+      vec3 b=normalize(d-a*mu+vec3(1.e-7));
       float v=-u*mu/max(.0001,length(d-a*mu));
       vec3 col=vec3(0.);
       vec3 normal=normalize(vec3(.17,1.,.14));
@@ -81,6 +83,12 @@ export function start(T,scene,rig,hands) {
       }
       float impact=length(cross(d,a))/(5./length(origin));
       if(mu<0.)col+=vec3(1.,.59,.26)*exp(-abs(impact-2.6)*14.);
+      if(phase>.5)col=col.brg;
+      if(warp>0.){
+        float r=length(normalize(sight).xy);
+        float ring=exp(-abs(r-abs(2.*warp-1.)) * 15.);
+        col=mix(col,vec3(.025,.04,.14)+vec3(.15,.72,1.)*ring,sin(warp*3.14159));
+      }
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`
@@ -114,15 +122,7 @@ export function start(T,scene,rig,hands) {
     const m=new T.Mesh(new T.SphereGeometry(r,64,40),new T.MeshStandardMaterial({map}))
     m.position.set(x,y,z)
     scene.add(m)
-    const label=new T.Sprite(new T.SpriteMaterial({map:paint(512,64,c=>{
-      c.fillStyle='#a7ffea';c.font='bold 38px monospace';c.textAlign='center'
-      c.fillText(name.toUpperCase()+'  /  SCANNED',256,45)
-    }),transparent:true}))
-    label.position.y=r*.32
-    label.scale.set(4,.5,1)
-    label.visible=false
-    scene.add(label)
-    planets.push({name,m,r,label})
+    planets.push({name,m,r,start:m.position.clone()})
     return m
   }
   const giant=planet('Halo',-32,6,-41,9,[0x845033,0xe59662,0xffdfaf,0xbc754b,0xffdaa2],true)
@@ -140,37 +140,117 @@ export function start(T,scene,rig,hands) {
   giant.add(ring)
   planet('Pelagos',28,-6,-37,7,[0x092250,0x124799,0x1862ab,0x298fbc,0x578a54,0xc1bb87,0xe1f3ff,0xffffff])
   planet('Ember',16,12,44,6,[0x773820,0xac492c,0xda7241,0xf39661,0xffcd94])
+  const sweep=new T.Mesh(new T.RingGeometry(.98,1,96),new T.MeshBasicMaterial({
+    color:0x73ffea,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending
+  }))
+  sweep.visible=false
+  scene.add(sweep)
   const scans=new Set()
-  let transit=0,dived=false
-  function home(){rig.position.set(0,0,0)}
+  const dust=new T.Points(new T.BufferGeometry().setFromPoints(
+    Array.from({length:1800},()=>new V().random().subScalar(.5).multiplyScalar(240))),
+    new T.PointsMaterial({size:.046,color:0xc2efff,transparent:true,opacity:.58}))
+  scene.add(dust)
+  let transit=0,system=0,speed=0,notice='',timer=0
+  function arrive(next){
+    rig.position.set(0,0,0)
+    speed=0
+    if(next!==system)scans.clear()
+    phase.value=next%2
+    system=next
+    planets.forEach(({m,start},i)=>{
+      m.position.copy(start).applyAxisAngle(new V(0,1,0),system*1.93)
+      m.material.color.set(system%2?[0x89dfff,0xd8adff,0x93ffec][i]:0xffffff)
+    })
+  }
+  function announce(text){
+    notice=text;timer=2
+  }
+  function course(pos,forward){
+    const remaining=planets.filter(p=>!scans.has(p.name))
+    const target=remaining.sort((a,b)=>a.m.position.distanceToSquared(pos)-b.m.position.distanceToSquared(pos))[0]
+    const delta=(target?target.m.position:hole).clone().sub(pos)
+    const distance=Math.max(0,Math.ceil(delta.length()-(target?target.r+9:5.5)))
+    const yaw=Math.atan2(delta.x*forward.z-delta.z*forward.x,delta.x*forward.x+delta.z*forward.z)
+    const pitch=Math.asin(delta.normalize().y)-Math.asin(T.MathUtils.clamp(forward.y,-1,1))
+    const direction=Math.abs(yaw)>.15?(yaw>0?'← Left':'Right →'):Math.abs(pitch)>.13?(pitch>0?'↑ Up':'↓ Down'):'Ahead'
+    return (target?target.name:'Dive')+' · '+direction+' · '+distance+' m'
+  }
   return {
-    desktop:'Drag to look · W / S fly · Shift boost · Fly close to scan, then dive into the black hole',
-    vr:'Look to steer · Trigger to fly · Grip to reverse · Approach planets to scan, then dive',
-    reset(){scene.visible=true;home();scans.clear();transit=0;dived=false},
+    title:'Deep Space',
+    controls:[
+      ['Look','Steer toward the next world'],
+      ['Trigger • Grip','Fly forward • Reverse'],
+      ['A or X','Hold to boost'],
+      ['Stick sideways','Turn in 30° steps'],
+      ['Fly close','Scan all three planets'],
+      ['Black hole','Dive after scans to jump systems']
+    ],
+    mouse:[
+      ['Drag','Look around'],
+      ['W / S','Fly forward or reverse'],
+      ['A / D','Strafe left or right'],
+      ['Shift','Hold to boost'],
+      ['Fly close','Scan all three planets'],
+      ['Black hole','Dive after scans to jump systems']
+    ],
+    desktop:'Drag to steer · W/S fly · A/D strafe · Shift boost · Scan 3 planets, then dive to jump systems',
+    vr:'Look to steer · Trigger fly · Grip reverse · A/X boost · Hold B to exit VR',
+    reset(){fx.clear();sweep.visible=false;arrive(0);rig.rotation.y=0;scans.clear();transit=timer=warp.value=0},
     step(dt,pos,forward,keys,xr){
+      fx.step(dt)
+      if(sweep.visible){
+        sweep.material.opacity-=dt*.85
+        sweep.scale.addScalar(dt*10)
+        sweep.visible=sweep.material.opacity>0
+      }
       time.value+=dt
+      timer-=dt
       space.position.copy(pos)
-      const thrust=Number(keys.has('KeyW')||hands.some(h=>h.held))-Number(keys.has('KeyS')||hands.some(h=>h.grip))
       if(transit>0){
-        transit-=dt
-        if(transit<=0){home();scene.visible=true}
-        return 'Event horizon crossed'
+        const old=transit
+        transit=Math.max(0,transit-dt)
+        warp.value=transit/1.6
+        if(old>.8&&transit<=.8){
+          const complete=scans.size===3
+          arrive(system+Number(complete))
+          announce(complete?'Jump complete · System '+(system+1):'Returned home · '+scans.size+'/3 scans saved')
+        }
+        return transit>.8?'Event horizon crossed':notice
       }
-      rig.position.addScaledVector(forward,thrust*dt*(keys.has('ShiftLeft')?40:14))
-      let near=''
-      for(const {m,r,name,label} of planets){
+      for(const h of hands){
+        const axis=xr?h.source?.gamepad?.axes[2]||0:0
+        if(Math.abs(axis)>.75&&!h.turned)rig.rotation.y-=Math.sign(axis)*Math.PI/6
+        h.turned=Math.abs(axis)>.45
+      }
+      const thrust=Number(keys.has('KeyW')||hands.some(h=>h.held))-Number(keys.has('KeyS')||hands.some(h=>h.grip))
+      const boost=keys.has('ShiftLeft')||hands.some(h=>h.source?.gamepad?.buttons[4]?.pressed)
+      speed=T.MathUtils.damp(speed,thrust*(boost?40:14),thrust?7:16,dt)
+      if(Math.abs(speed)>22)fx.emit(pos.clone().addScaledVector(forward,9),0x91dfff,10,7,.5,.025,.37)
+      const next=pos.clone().addScaledVector(forward,speed*dt)
+      const strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
+      next.addScaledVector(new V(-forward.z,0,forward.x).normalize(),strafe*dt*14)
+      const pull=hole.clone().sub(next),d=pull.length()
+      if(d<35)next.addScaledVector(pull.normalize(),dt*30*(1-d/35)**2)
+      for(const {m,r,name} of planets){
         m.rotation.y+=dt*.025
-        const delta=pos.clone().sub(m.position),dist=delta.length()
-        label.visible=dist<r+9 && dist>r+3
-        if(label.visible)label.position.copy(m.position).addScaledVector(delta,(r+1)/dist)
-        if(dist<r+9){scans.add(name);near=name+' scanned · '}
-        if(dist<r+1.5)rig.position.addScaledVector(delta.normalize(),r+1.5-dist)
+        const delta=next.clone().sub(m.position),dist=delta.length()
+        if(dist<r+9&&!scans.has(name)){
+          scans.add(name)
+          sweep.position.copy(m.position)
+          sweep.lookAt(pos)
+          sweep.scale.setScalar(r)
+          sweep.material.opacity=1
+          sweep.visible=true
+          fx.emit(m.position,0x6affea,95,r,17,.11,1.2)
+          announce(name+' scanned · '+scans.size+'/3'+(scans.size===3?' · Jump ready':''))
+        }
+        if(dist<r+1.5)next.addScaledVector(delta.normalize(),r+1.5-dist)
       }
-      const pull=hole.clone().sub(pos),d=pull.length()
-      if(d<35)rig.position.addScaledVector(pull.normalize(),dt*30*(1-d/35)**2)
-      if(d<5.5){transit=1.2;dived=true;scene.visible=false}
-      else scene.visible=true
-      return near+scans.size+'/3 worlds · '+(dived?'Horizon crossed':d<24?'Gravity well':Math.round(d)+' to horizon')
+      rig.position.add(next.clone().sub(pos))
+      if(d<5.5)transit=1.6
+      if(timer>0)return notice
+      if(d<24)return 'Gravity well · '+Math.round(d-5)+' m to horizon'
+      return 'System '+(system+1)+' · '+scans.size+'/3 · '+course(next,forward)
     }
   }
 }
