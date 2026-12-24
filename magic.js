@@ -55,7 +55,83 @@ export function start(T,scene,rig,hands){
     blocks.push(piece)
     return piece
   }
+  const gem=new T.OctahedronGeometry(.64)
+  const wingShape=new T.Shape()
+  wingShape.moveTo(-.5,.22)
+  for(const [x,y] of [[0,.49],[.52,.25],[.31,-.22],[0,-.55],[-.31,-.22]])wingShape.lineTo(x,y)
+  wingShape.closePath()
+  const wing=new T.ExtrudeGeometry(wingShape,{depth:.62,bevelThickness:.17,bevelSize:.09,bevelSegments:1})
+  wing.center()
+  const wingEdge=new T.EdgesGeometry(wing)
+  const armor=new T.MeshStandardMaterial({color:0x7b70ae,metalness:.35,roughness:.36})
+  let elapsed=0
+  function detach(b){
+    if(!b.guard)return
+    const group=b.guard
+    b.guard=null
+    b.body.wakeUp()
+    if(b===group.core){
+      for(const part of blocks)if(part.guard===group)detach(part)
+      fx.emit(b.m.position,0x55ffdc,68,.5,4,.052)
+      if(timer<=0)announce('Core released · Armor down')
+    }
+  }
+  function sentinel(x,y,z,tint,phase){
+    const group={x,y,z,phase}
+    function part(dx,dy,w,h,angle,mat){
+      const b=block(new V(x+dx,y+dy,z),new V(w,h,.42),mat)
+      if(!dx&&dy){
+        b.m.geometry=gem
+        b.m.remove(...b.m.children)
+      }
+      b.guard=group
+      b.offset={dx,dy,angle}
+      b.body.addEventListener('collide',ev=>{
+        if(b.guard&&ev.contact.getImpactVelocityAlongNormal()>3.5)detach(b)
+      })
+      return b
+    }
+    const heart=group.core=part(0,0,.74,.74,Math.PI/4,stone)
+    heart.m.geometry=sphere
+    heart.m.remove(...heart.m.children)
+    heart.m.scale.multiplyScalar(.78)
+    const eye=new T.Mesh(sphere,tint)
+    eye.scale.set(.44,.44,.31);eye.position.z=.96
+    const pupil=new T.Mesh(sphere,core)
+    pupil.scale.set(.16,.31,.12);pupil.position.z=1.21
+    const glint=new T.Mesh(gem,ice)
+    glint.scale.setScalar(.09);glint.position.set(.08,.15,1.33)
+    heart.m.add(eye,pupil,glint)
+    const crown=new T.Mesh(hoop,tint)
+    crown.scale.setScalar(1.19)
+    crown.position.z=.44
+    heart.m.add(crown)
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const feather=part(side*(.82+j*.41),.09+j*.16,.235,1.1-j*.19,-side*.29,armor)
+        feather.m.geometry=wing
+        feather.m.children[0].geometry=wingEdge
+        const tip=new T.Mesh(gem,tint)
+        tip.scale.set(.8,.22,.44);tip.position.y=.57
+        feather.m.add(tip)
+      }
+    }
+    part(0,.91,.34,.34,Math.PI/4,tint)
+    part(0,-.8,.24,.42,0,armor)
+  }
+  function hover(b){
+    const {x,y,z,phase}=b.guard
+    const {dx,dy,angle}=b.offset
+    const t=elapsed*1.5+phase
+    const flap=Math.sin(t*2.1)*.18
+    const goal=new V(x+dx+.38*Math.sin(t*.7),y+dy+.21*Math.sin(t)+flap*Math.abs(dx),z+.24*Math.sin(t*.6))
+    b.body.wakeUp()
+    b.body.velocity.copy(goal.sub(b.body.position).multiplyScalar(10))
+    b.body.quaternion.setFromEuler(0,0,angle+Math.sign(dx)*flap)
+    b.body.angularVelocity.setZero()
+  }
   function remove(list,item){
+    if(item.guard)detach(item)
     list.splice(list.indexOf(item),1)
     scene.remove(item.m)
     if(item.body)world.removeBody(item.body)
@@ -70,7 +146,8 @@ export function start(T,scene,rig,hands){
     }
     for(const b of blocks){
       const v=b.m.position.clone().sub(p)
-      if(v.length()>power)continue
+      if(v.length()>power*.72)continue
+      detach(b)
       v.y+=.6
       b.body.wakeUp()
       b.body.velocity.vadd(v.normalize().multiplyScalar(power),b.body.velocity)
@@ -153,20 +230,50 @@ export function start(T,scene,rig,hands){
   })
   function reset(){
     fx.clear()
-    timer=restock=0
+    armed=separated=false
+    timer=restock=elapsed=0
     world.gravity.y=-6
     for(const list of [blocks,holes,fires,waves])while(list.length)remove(list,list[0])
     rig.position.set(0,0,0)
-    stack(0)
+    formation()
   }
-  function stack(height){
-    for(let x=-2;x<=2;x++)for(let y=0;y<4-Math.abs(x);y++)
-      block(new V(x*.88,height+.42+y*.83,-5),new V(.8,.8,.8),mats[(x+y+3)%3])
-    // A pair of bridges to pull apart or slice through the supports.
-    for(const x of [-3,3]){
-      for(const dx of [-.7,.7])block(new V(x+dx,height+.66,-4),new V(.46,1.3,.7),mats[1])
-      block(new V(x,height+1.55,-4),new V(2,.45,.75),mats[0])
-      block(new V(x,height+2.1,-4),new V(.56,.56,.56),mats[2])
+  function formation(){
+    sentinel(0,1.57,-4.9,ice,0)
+    sentinel(-3.9,2.65,-6.7,gold,2)
+    sentinel(3.9,2.65,-6.7,violet,4)
+    for(const x of [-3.6,3.6]){
+      for(const dx of [-.7,.7])block(new V(x+dx,.43,-6.7),new V(.46,.85,.7),mats[1])
+      block(new V(x,1.1,-6.7),new V(2,.45,.75),mats[0])
+    }
+  }
+  // Two different spell orbs meet, then separate to release a combined cast.
+  let armed=false,separated=false,keyboardFusion=false
+  function fuse(h,a,b){
+    const pair=a+b
+    if(pair===1){
+      cast({...h,spell:0})
+      const well=holes.at(-1)
+      well.charge=2
+      well.m.children.slice(0,2).forEach(r=>r.material=chargeAura)
+      announce('Solar well · One more fireball to overload')
+    }else if(pair===2){
+      const p=placement(h,4)
+      fx.emit(p,0x83fffd,130,4,-5,.08)
+      for(const b of [...blocks]){
+        if(b.m.position.distanceTo(p)>3.6)continue
+        detach(b)
+        b.body.velocity.copy(p.clone().sub(b.m.position).multiplyScalar(4))
+        b.body.angularVelocity.set(0,8,3)
+      }
+      cast({...h,spell:0})
+      holes.at(-1).life=1.2
+      announce('Implosion · Collapse and release')
+    }else{
+      for(let i=-2;i<=2;i++){
+        cast({...h,spell:1})
+        fires.at(-1).v.applyAxisAngle(new V(0,1,0),i*.17)
+      }
+      announce('Fire fan · Five burning projectiles')
     }
   }
   let toggle=false
@@ -176,23 +283,29 @@ export function start(T,scene,rig,hands){
     controls:[
       ['A / X','Cycle each hand’s spell'],
       ['Trigger','Cast • Hold for rapid fire'],
-      ['Grip','Drag a well or throw a block'],
+      ['Grip','Move a well or rip off armor'],
       ['B / Y','Toggle low gravity • Reset'],
-      ['Purple + gold','Feed 3 fireballs to overload'],
+      ['Fuse two spells','Touch different orbs • Pull apart'],
       ['Mint blade','Cut hot blocks or rupture a well']
     ],
     mouse:[
       ['1 / 2 / 3','Gravity well • Fire • Slice'],
       ['Left click','Cast • Hold for rapid fire'],
-      ['Hold G','Drag a well or throw a block'],
+      ['Hold G','Move a well or rip off armor'],
       ['L • Right drag','Low gravity • Look around'],
-      ['Well + fire','Feed 3 fireballs to overload'],
+      ['F + 1 / 2 / 3','Fuse with a different spell'],
       ['Slice','Cut hot blocks or rupture a well']
     ],
-    desktop:'1 Well · 2 Fire · 3 Slice · Click to cast · G drag wells or blocks · L low gravity · Right drag to look',
-    vr:'A/X cycle hand spell · Trigger cast · Grip drag · Hold right stick click to exit VR',
+    desktop:'1 Well · 2 Fire · 3 Slice · Click to cast · G pull armor · F + number fuse · L low gravity · Right drag to look',
+    vr:'A/X cycle hand spell · Trigger cast · Touch orbs to fuse · Hold right stick click to exit VR',
     step(dt,pos,forward,keys,xr){
       fx.step(dt)
+      elapsed+=dt
+      for(const b of blocks)if(b.guard)hover(b)
+      const digit=[0,1,2].find(i=>keys.has('Digit'+(i+1)))
+      const combo=keys.has('KeyF')&&digit!==undefined
+      if(combo&&!keyboardFusion&&digit!==hands[0].spell)fuse(hands[0],hands[0].spell,digit)
+      keyboardFusion=combo
       timer-=dt
       const buttons=h=>h.source?.gamepad?.buttons
       const low=keys.has('KeyL')||hands.some(h=>h.source?.handedness==='right'&&buttons(h)?.[5]?.pressed)
@@ -209,7 +322,7 @@ export function start(T,scene,rig,hands){
         const cycle=buttons(h)?.[4]?.pressed
         if(cycle&&!h.cycle)h.spell=(h.spell+1)%3
         h.cycle=cycle
-        for(let j=0;j<3;j++)if(keys.has('Digit'+(j+1)))h.spell=j
+        if(!combo&&digit!==undefined)h.spell=digit
         const ray=h.ray.ray
         h.orb.visible=xr
         h.orb.material=[violet,gold,ice][h.spell]
@@ -225,6 +338,7 @@ export function start(T,scene,rig,hands){
           if(h.grab&&!h.grab.body){
             h.grab.m.position.lerp(placement(h,4),1-Math.exp(-dt*12))
           }else if(h.grab){
+            detach(h.grab)
             const b=h.grab.body
             b.wakeUp()
             b.velocity.copy(ray.at(2.6,new V()).sub(b.position).multiplyScalar(8).clampLength(0,14))
@@ -237,6 +351,19 @@ export function start(T,scene,rig,hands){
         ray.at(4.7,h.beam.position)
         h.beam.lookAt(ray.origin)
       }
+      const [a,b]=hands
+      if(xr&&a.source&&b.source&&a.controller.visible&&b.controller.visible&&a.spell!==b.spell&&!a.held&&!b.held&&!a.grip&&!b.grip){
+        const gap=a.orb.position.distanceTo(b.orb.position)
+        if(gap>.33)separated=true
+        if(gap<.17&&separated&&!armed){
+          armed=true
+          announce('Fusion ready · Pull apart')
+          fx.emit(a.orb.position,0xffde83,35,.04,.26,.01)
+        }else if(armed&&gap>.38){
+          armed=false
+          fuse(a.source.handedness==='right'?a:b,a.spell,b.spell)
+        }
+      }else armed=separated=false
       for(const hole of [...holes]){
         hole.life-=dt
         hole.m.rotation.z+=dt*(1+hole.charge)
@@ -247,6 +374,7 @@ export function start(T,scene,rig,hands){
           const delta=hole.m.position.clone().sub(o.m.position)
           const r=delta.length()
           if(r>8)continue
+          if(o.guard&&r<2.9)detach(o)
           if(!o.body&&r<1.15){
             remove(fires,o)
             hole.m.scale.setScalar(.43+.12*(++hole.charge))
@@ -294,7 +422,7 @@ export function start(T,scene,rig,hands){
         if(b.m.position.y < -6)remove(blocks,b)
       }
       restock=blocks.length<6?restock+dt:0
-      if(restock>2){stack(3);restock=0;announce('Fresh blocks incoming')}
+      if(restock>2){formation();restock=0;announce('Sentinels returning')}
       if(timer>0)return notice
       const spells=xr?hands.map(h=>(h.source?.handedness==='left'?'L ':'R ')+names[h.spell]).join('  /  '):names[hands[0].spell]
       return spells+' · '+(world.gravity.y===-6?'Normal':'Low')+' gravity · '+blocks.length+' pieces'

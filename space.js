@@ -1,3 +1,4 @@
+import {rockyTerrain,stellarObjects} from './celestial.js'
 import {sparks} from './sparks.js'
 export function start(T,scene,rig,hands) {
   const fx=sparks(T,scene)
@@ -99,6 +100,18 @@ export function start(T,scene,rig,hands) {
   sun.position.set(-2,1,1)
   scene.add(sun,new T.AmbientLight(0x8496db,.32))
   const planets=[]
+  const relief=paint(256,256,c=>{
+    const image=c.createImageData(256,256)
+    for(let i=0;i<image.data.length;i+=4){
+      const x=i/4%256,y=Math.floor(i/1024)
+      const value=125+30*Math.sin(x*.12+Math.sin(y*.22)*2)+20*Math.cos(y*.34)+Math.random()*55
+      image.data.set([value,value,value,255],i)
+    }
+    c.putImageData(image,0,0)
+  })
+  relief.colorSpace=T.NoColorSpace
+  relief.wrapT=T.RepeatWrapping
+  relief.repeat.set(18,9)
   function planet(name,x,y,z,r,colors,gas=false) {
     const map=paint(1024,512,c=>{
       const img=c.createImageData(1024,512)
@@ -113,8 +126,13 @@ export function start(T,scene,rig,hands) {
         let t=0
         for(let s=1;s<=64;s*=2)t+=(n(x*s/128,y*s/128)-.5)/s**.7
         const k=gas ? .5+.23*Math.sin(y*.18+t*4)+.12*Math.sin(y*.67+t*6)+.1*Math.sin(y*.05) : .5+t*.8
-        const color=colors[Math.max(0,Math.min(colors.length-1,Math.floor(k*colors.length)))]
-        for(let j=0;j<3;j++)img.data[i*4+j]=((color>>(16-8*j))&255)*(.88+Math.random()*.18)
+        const band=T.MathUtils.clamp(k*(colors.length-1),0,colors.length-1)
+        const a=colors[Math.floor(band)],b=colors[Math.ceil(band)]
+        const grain=.92+Math.random()*.12
+        for(let j=0;j<3;j++){
+          const shift=16-8*j
+          img.data[i*4+j]=T.MathUtils.lerp((a>>shift)&255,(b>>shift)&255,band%1)*grain
+        }
         img.data[i*4+3]=255
       }
       c.putImageData(img,0,0)
@@ -122,7 +140,23 @@ export function start(T,scene,rig,hands) {
     const m=new T.Mesh(new T.SphereGeometry(r,64,40),new T.MeshStandardMaterial({map}))
     m.position.set(x,y,z)
     scene.add(m)
-    planets.push({name,m,r,start:m.position.clone()})
+    const info={name,m,r,start:m.position.clone(),gas}
+    planets.push(info)
+    if(gas){
+      // The visible cloud deck fades on entry, revealing deeper wind bands.
+      const lower=new T.Mesh(new T.SphereGeometry(r*.76,80,48),m.material.clone())
+      lower.rotation.y=2.4
+      lower.material.bumpMap=relief
+      lower.material.bumpScale=.09
+      m.add(lower)
+      m.material.transparent=true
+      m.material.depthWrite=false
+      m.material.side=T.DoubleSide
+      info.lower=lower
+      const moon=new T.Mesh(new T.SphereGeometry(.95,32,24),new T.MeshStandardMaterial({color:0xbdb3ac}))
+      scene.add(moon)
+      info.moon=moon
+    }
     return m
   }
   const giant=planet('Halo',-32,6,-41,9,[0x845033,0xe59662,0xffdfaf,0xbc754b,0xffdaa2],true)
@@ -139,7 +173,20 @@ export function start(T,scene,rig,hands) {
   ring.rotation.x=1.26;ring.rotation.y=.36
   giant.add(ring)
   planet('Pelagos',28,-6,-37,7,[0x092250,0x124799,0x1862ab,0x298fbc,0x578a54,0xc1bb87,0xe1f3ff,0xffffff])
-  planet('Ember',16,12,44,6,[0x773820,0xac492c,0xda7241,0xf39661,0xffcd94])
+  const rock=planet('Ember',16,12,44,6,[0x52231c,0x8e4739,0xd1845f,0xe5ad89,0xffcfb0])
+  planets.at(-1).height=rockyTerrain(T,rock)
+  rock.material.bumpMap=relief
+  rock.material.bumpScale=.15
+  planet('Borealis',-61,-22,2,12,[0x214990,0x439fb8,0xc3faff,0x527acc,0xa8dbea],true)
+  const {blue,quasar,flow}=stellarObjects(T,scene,time,paint)
+  const stars=[
+    {name:'Aster',m:blue,r:10,type:'Blue star'},
+    {name:'Beacon',m:quasar,r:3.5,type:'Quasar'}
+  ]
+  const destinations=[...planets,...stars]
+  const tour=[planets[2],{...planets[2],flyby:true},planets[0],{...planets[0],flyby:true},
+    ...stars,planets[3],planets[1],{m:{position:hole},name:'Horizon',r:31,type:'Black hole'}]
+  let visit=-1,visiting=false
   const sweep=new T.Mesh(new T.RingGeometry(.98,1,96),new T.MeshBasicMaterial({
     color:0x73ffea,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending
   }))
@@ -153,20 +200,20 @@ export function start(T,scene,rig,hands) {
   let transit=0,system=0,speed=0,notice='',timer=0
   function arrive(next){
     rig.position.set(0,0,0)
-    speed=0
+    speed=0;visit=-1
     if(next!==system)scans.clear()
     phase.value=next%2
     system=next
     planets.forEach(({m,start},i)=>{
       m.position.copy(start).applyAxisAngle(new V(0,1,0),system*1.93)
-      m.material.color.set(system%2?[0x89dfff,0xd8adff,0x93ffec][i]:0xffffff)
+      m.material.color.set(system%2?[0x89dfff,0xd8adff,0x93ffec,0xe3acff][i]:0xffffff)
     })
   }
   function announce(text){
     notice=text;timer=2
   }
   function course(pos,forward){
-    const remaining=planets.filter(p=>!scans.has(p.name))
+    const remaining=scans.size>=3?[]:destinations.filter(p=>!scans.has(p.name))
     const target=remaining.sort((a,b)=>a.m.position.distanceToSquared(pos)-b.m.position.distanceToSquared(pos))[0]
     const delta=(target?target.m.position:hole).clone().sub(pos)
     const distance=Math.max(0,Math.ceil(delta.length()-(target?target.r+9:5.5)))
@@ -178,24 +225,24 @@ export function start(T,scene,rig,hands) {
   return {
     title:'Deep Space',
     controls:[
-      ['Look','Steer toward the next world'],
-      ['Trigger • Grip','Fly forward • Reverse'],
+      ['Y','Tour the next destination'],
+      ['Trigger • Grip','Fly where you look • Reverse'],
       ['A or X','Hold to boost'],
       ['Stick sideways','Turn in 30° steps'],
-      ['Fly close','Scan all three planets'],
+      ['Fly close','Scan any 3 • Dive into gas clouds'],
       ['Black hole','Dive after scans to jump systems']
     ],
     mouse:[
-      ['Drag','Look around'],
+      ['Drag • T','Look around • Tour next stop'],
       ['W / S','Fly forward or reverse'],
       ['A / D','Strafe left or right'],
       ['Shift','Hold to boost'],
-      ['Fly close','Scan all three planets'],
+      ['Fly close','Scan any 3 • Dive into gas clouds'],
       ['Black hole','Dive after scans to jump systems']
     ],
-    desktop:'Drag to steer · W/S fly · A/D strafe · Shift boost · Scan 3 planets, then dive to jump systems',
-    vr:'Look to steer · Trigger fly · Grip reverse · A/X boost · Hold B to exit VR',
-    reset(){fx.clear();sweep.visible=false;arrive(0);rig.rotation.y=0;scans.clear();transit=timer=warp.value=0},
+    desktop:'Drag to steer · W/S fly · A/D strafe · Shift boost · T tour · Scan any 3, then dive into the black hole',
+    vr:'Look to steer · Trigger fly · Grip reverse · A/X boost · Y tour · Hold B to exit VR',
+    reset(){visiting=false;fx.clear();sweep.visible=false;arrive(0);rig.rotation.y=0;scans.clear();transit=timer=warp.value=0},
     step(dt,pos,forward,keys,xr){
       fx.step(dt)
       if(sweep.visible){
@@ -211,7 +258,7 @@ export function start(T,scene,rig,hands) {
         transit=Math.max(0,transit-dt)
         warp.value=transit/1.6
         if(old>.8&&transit<=.8){
-          const complete=scans.size===3
+          const complete=scans.size>=3
           arrive(system+Number(complete))
           announce(complete?'Jump complete · System '+(system+1):'Returned home · '+scans.size+'/3 scans saved')
         }
@@ -222,17 +269,42 @@ export function start(T,scene,rig,hands) {
         if(Math.abs(axis)>.75&&!h.turned)rig.rotation.y-=Math.sign(axis)*Math.PI/6
         h.turned=Math.abs(axis)>.45
       }
+      const jump=keys.has('KeyT')||hands.some(h=>h.source?.handedness==='left'&&h.source.gamepad?.buttons[5]?.pressed)
+      if(jump&&!visiting){
+        visit=(visit+1)%tour.length
+        const stop=tour[visit]
+        const point=stop.m.position.clone().addScaledVector(forward,-(stop.r*2+12))
+        if(stop.flyby){
+          // Place the local horizon in the pilot's line of sight without rotating their head.
+          const up=new V(0,1,0)
+          if(Math.abs(forward.y)>.97)up.set(1,0,0)
+          up.addScaledVector(forward,-up.dot(forward)).normalize()
+          up.addScaledVector(forward,-.45).normalize()
+          point.copy(stop.m.position).addScaledVector(up,stop.gas?stop.r*.76+.82:stop.r+.58)
+        }
+        rig.position.add(point.sub(pos))
+        speed=0
+        const kind=stop.type||(stop.gas?'Gas giant':stop.height?'Rocky world':'Ocean world')
+        announce(stop.name+' · '+(stop.flyby?'Low pass':kind))
+      }
+      visiting=jump
+      if(jump){space.position.copy(rig.position);return notice}
+      flow.rotation.z+=dt*.4
       const thrust=Number(keys.has('KeyW')||hands.some(h=>h.held))-Number(keys.has('KeyS')||hands.some(h=>h.grip))
       const boost=keys.has('ShiftLeft')||hands.some(h=>h.source?.gamepad?.buttons[4]?.pressed)
       speed=T.MathUtils.damp(speed,thrust*(boost?40:14),thrust?7:16,dt)
       if(Math.abs(speed)>22)fx.emit(pos.clone().addScaledVector(forward,9),0x91dfff,10,7,.5,.025,.37)
-      const next=pos.clone().addScaledVector(forward,speed*dt)
+      // Brake continuously on approach. A meter here represents a compressed travel distance.
+      let pace=1
+      for(const {m,r} of destinations)pace=Math.min(pace,T.MathUtils.clamp((m.position.distanceTo(pos)-r+1.8)/10,.11,1))
+      const next=pos.clone().addScaledVector(forward,speed*dt*pace)
       const strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
-      next.addScaledVector(new V(-forward.z,0,forward.x).normalize(),strafe*dt*14)
+      next.addScaledVector(new V(-forward.z,0,forward.x).normalize(),strafe*dt*14*pace)
       const pull=hole.clone().sub(next),d=pull.length()
       if(d<35)next.addScaledVector(pull.normalize(),dt*30*(1-d/35)**2)
-      for(const {m,r,name} of planets){
-        m.rotation.y+=dt*.025
+      let close=''
+      for(const {m,r,name,gas,moon,lower,height,type} of destinations){
+        m.rotation.y+=dt*(height?.003:.025)
         const delta=next.clone().sub(m.position),dist=delta.length()
         if(dist<r+9&&!scans.has(name)){
           scans.add(name)
@@ -242,15 +314,28 @@ export function start(T,scene,rig,hands) {
           sweep.material.opacity=1
           sweep.visible=true
           fx.emit(m.position,0x6affea,95,r,17,.11,1.2)
-          announce(name+' scanned · '+scans.size+'/3'+(scans.size===3?' · Jump ready':''))
+          announce(name+' scanned · '+Math.min(3,scans.size)+'/3'+(scans.size>=3?' · Jump ready':''))
         }
-        if(dist<r+1.5)next.addScaledVector(delta.normalize(),r+1.5-dist)
+        let surface=r
+        if(gas){
+          surface=r*.76
+          lower.rotation.y-=dt*.08
+          m.material.opacity=T.MathUtils.smoothstep(dist,r-.35,r+1.6)*.96
+          const orbit=time.value*.075+r
+          moon.position.set(Math.cos(orbit)*r*2.15,r*.36,Math.sin(orbit)*r*2.15).add(m.position)
+          if(dist<r+.8)fx.emit(next,0xffeddd,4,2,1.3,.024,.8)
+        }
+        if(height&&dist<r+2)surface+=height(delta.clone().normalize().applyQuaternion(m.quaternion.clone().invert()))
+        const clearance=surface+(type?1.2:.26)
+        if(dist<clearance)next.addScaledVector(delta.normalize(),clearance-dist)
+        if(dist<r+3)close=name+' · '+(gas&&dist<r?'Inside cloud deck':type||height&&'Crater flyby'||gas&&'Upper atmosphere'||'Ocean flyby')
       }
       rig.position.add(next.clone().sub(pos))
       if(d<5.5)transit=1.6
       if(timer>0)return notice
+      if(close)return close+' · Reverse to leave'
       if(d<24)return 'Gravity well · '+Math.round(d-5)+' m to horizon'
-      return 'System '+(system+1)+' · '+scans.size+'/3 · '+course(next,forward)
+      return 'System '+(system+1)+' · '+Math.min(3,scans.size)+'/3 · '+course(next,forward)
     }
   }
 }

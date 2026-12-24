@@ -15,11 +15,19 @@ Building outlines and roof heights come from [NYC Open Data](https://data.cityof
 
 ## [Deep Space](https://henryzlo.github.io/vrcade/)
 
-Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sideways to turn. Fly near three planets, then enter the black hole to jump to a rearranged system. An early dive brings you home with scans intact. Lensing approximates Schwarzschild light paths. Scales and flight are fictional.
+Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sideways to turn. Tap Y (desktop T) to tour the rocky planet, its low pass, the ringed gas giant and its cloud deck, a blue star, a quasar, a second gas giant, an ocean world and the black hole. Approach any three distinct scan targets, then enter the black hole to jump to a rearranged system. An early dive brings you home with scans intact. Lensing approximates Schwarzschild light paths. Scales and flight are fictional.
 
 ## [Spell Lab](https://henryzlo.github.io/vrcade/?magic)
 
-A or X cycles that hand’s spell. Trigger casts, grip moves wells or blocks, B toggles low gravity and Y resets. Feed three fireballs to a well for an overload or slice it to detonate early. Cut hot blocks to launch explosive fragments.
+A or X cycles that hand’s spell. Trigger casts, grip moves wells or pulls armor, B toggles low gravity and Y resets. Rip out a sentinel’s glowing core to drop its wings. Slice hot armor to launch explosive fragments.
+
+To fuse spells, start with your hands apart and a different spell in each. Bring the glowing orbs together without pressing triggers or grips, then spread them apart. Aim with your right hand. On desktop, select one spell with 1, 2 or 3, then hold F and press another spell number.
+
+| Pair | Effect |
+| --- | --- |
+| Gravity + Fire | Solar well starts with two charges. Fire once more to overload or slice to detonate early. |
+| Gravity + Slice | Implosion draws in armor, spins it, then throws it back out. |
+| Fire + Slice | Fire fan launches five projectiles. |
 
 ## Development
 
