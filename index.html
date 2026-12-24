@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vrcade · Knockdown</title>
+<style>
+  body {margin:0;background:#120e32;color:white;font:16px system-ui;overflow:hidden}
+  header,footer {position:fixed;left:4vw;right:4vw;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header {top:4vh}
+  footer {bottom:4vh;justify-content:center;text-shadow:0 2px 5px #090630;text-align:center}
+  b {font:bold italic clamp(23px,4vw,42px) system-ui;letter-spacing:-.06em}
+  small {display:block;font-weight:700;letter-spacing:.25em;color:#60ffe6}
+  button {background:#61ffdf;color:#101137;font:700 16px system-ui;cursor:pointer;border:0;border-radius:24px;padding:12px 22px}
+  #reset {background:#211942;border:1px solid #988eca;color:white}
+  canvas {touch-action:none;cursor:grab}
+</style>
+<header><div><b>VRCADE</b><small>KNOCKDOWN</small></div><button id="reset">Reset</button></header>
+<footer><span id="hint">Loading playground…</span><button hidden id="enter">Enter VR</button></footer>
+<script type="module" src="./game.js"></script>
+</html>
