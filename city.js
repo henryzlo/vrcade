@@ -19,9 +19,14 @@ export async function start(T,scene,rig,hands) {
   const streets=texture(2048,c=>{
     c.scale(2,2);c.translate(512,512)
     c.fillStyle='#aea69b';c.fillRect(-512,-512,1024,1024)
-    const roads=[-241,-83,131,350]
+    c.fillStyle='#619057';c.fillRect(108,-201,91,64)
+    c.fillStyle='#9ab292';c.fillRect(127,-194,54,47)
+    c.fillStyle='#65828d';c.fillRect(130,-191,48,41)
+    c.strokeStyle='white';c.strokeRect(131,-190,46,39)
+    c.fillStyle='white';c.fillRect(154,-190,.5,39)
+    const roads=[-229,-12,218]
     for(const x of roads){
-      const w=x===-241?14:21
+      const w=21
       c.fillStyle='#494c54';c.fillRect(x-w/2,-512,w,1024)
       c.fillStyle='#efa849'
       c.fillRect(x-.3,-512,.6,1024)
@@ -32,16 +37,23 @@ export async function start(T,scene,rig,hands) {
         if(Math.random()<.65)c.fillRect(x-w/2+.6,z,2,4)
       }
     }
-    for(let z=18-6*80;z<512;z+=80){
+    for(let z=29-6*80;z<512;z+=80){
       c.fillStyle='#50525a';c.fillRect(-512,z-5,1024,10)
       c.fillStyle='#eee8d8'
       for(const x of roads)for(let j=-4;j<=4;j+=2)
-        for(const side of [-1,1])c.fillRect(x+side*(x===-241?9:13)-1.5,z+j,3,.9)
+        for(const side of [-1,1])c.fillRect(x+side*(13)-1.5,z+j,3,.9)
     }
   })
   const ground=new T.Mesh(new T.PlaneGeometry(1024,1024),new T.MeshLambertMaterial({map:streets}))
   ground.rotation.x=-Math.PI/2
   scene.add(ground)
+  const trees=new T.InstancedMesh(new T.IcosahedronGeometry(4,1),new T.MeshLambertMaterial({color:0x548649}),36)
+  for(let i=0;i<36;i++){
+    const x=i<22?113+(i%11)*8:i<29?114:192
+    const z=i<22?(i<11?-196:-141):-188+i%7*7
+    trees.setMatrixAt(i,new T.Matrix4().makeTranslation(x,4+Math.random()*2,z))
+  }
+  scene.add(trees)
   const windows=texture(256,c=>{
     c.fillStyle='#fff';c.fillRect(0,0,256,256)
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){
@@ -107,7 +119,7 @@ export async function start(T,scene,rig,hands) {
     for(const m of buildings){m.position.copy(m.userData.home);m.scale.y=1;m.userData.broken=false;m.visible=true}
     for(const m of chunks)scene.remove(m)
     chunks.length=count=0
-    rig.position.set(-83,21,18)
+    rig.position.set(-12,21,0)
   }
   return {
     reset,
@@ -118,7 +130,7 @@ export async function start(T,scene,rig,hands) {
       const fly=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-hands.reduce((n,h)=>n+(!h.target&&Math.abs(h.axis)>.14?h.axis:0),0)
       rig.position.addScaledVector(forward,dt*19*fly)
       const radius=Math.hypot(rig.position.x,rig.position.z)
-      if(radius>235){rig.position.x*=235/radius;rig.position.z*=235/radius}
+      if(radius>300){rig.position.x*=300/radius;rig.position.z*=300/radius}
       rig.position.y=T.MathUtils.clamp(rig.position.y,1.7,160)
       for(const h of hands){
         if(h.source?.gamepad?.buttons[4]?.pressed)reset()

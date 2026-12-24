@@ -1,6 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+const magic = location.search === '?magic'
 const city = location.search === '?city'
-document.links[+city].className = 'active'
+document.links[magic?2:+city].className = 'active'
 const renderer = new T.WebGLRenderer({antialias:true})
 renderer.xr.enabled = true
 renderer.xr.setFramebufferScaleFactor(.8)
@@ -37,8 +38,8 @@ let look = false
 canvas.oncontextmenu = e => e.preventDefault()
 canvas.onpointerdown = e => {
   canvas.setPointerCapture(e.pointerId)
-  if (!city || e.button===2) look=true
-  else hands[0].held=true
+  if ((!city && !magic) || e.button===2) look=true
+  else {hands[0].held=true;hands[0].tap=magic}
   aim(e)
 }
 function aim(e) {
@@ -54,7 +55,7 @@ canvas.onpointermove = e => {
 }
 canvas.onlostpointercapture = () => look=hands[0].held=false
 const status = document.querySelector('#status'), enter = document.querySelector('#enter')
-const game = await (city ? import('./city.js') : import('./space.js')).then(m=>m.start(T,scene,rig,hands))
+const game = await (magic ? import('./magic.js') : city ? import('./city.js') : import('./space.js')).then(m=>m.start(T,scene,rig,hands))
 const vr = await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)
 enter.hidden = !vr
 document.querySelector('#hint').textContent = vr ? game.vr : game.desktop
@@ -66,7 +67,7 @@ enter.onclick = async () => {
   } catch(e) { status.textContent=e.message }
 }
 function reset() {
-  camera.position.set(0,0,0)
+  camera.position.set(0,magic?1.55:0,0)
   camera.rotation.set(0,0,0)
   hands.forEach(h=>h.held=h.grip=false)
   game.reset()
