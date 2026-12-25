@@ -4,18 +4,18 @@ A first-time player should get an exciting result from pointing at a monster and
 
 ## How a run plays
 
-1. **Orchard Deli.** Three enemies wait for your first cast. The first orange line points to the shop. Take out its source, guard the window or catch the shot in a well.
-2. **Metro Books.** Fast wisps reward area attacks. Warp one into its neighbor. Try feeding three shots to a well.
-3. **Eastside Café.** The Bellkeeper has a blue generator and an orange cannon. Destroy the generator to deal full damage, or silence the cannon first to buy time.
-4. **City Flowers.** The green Menders heal injured enemies. Picking the right target matters more here than firing faster.
-5. **Star Cinema.** Nine enemies put your combination of movement, defense and area damage to the test.
+1. **Orchard Deli.** Both hands start with Fire. Shoot down the orange projectile or destroy its source before it fires. Step aside when a red shot heads your way.
+2. **Metro Books.** Blink to the ring. Use Gravity Well to pull in the fast wisps and feed it three fireballs. Try combining the two spells for a head start.
+3. **Eastside Café.** Learn Ward in time to parry the Bellkeeper's cannon. Destroy the blue generator to deal full damage, or silence the orange cannon first to buy time.
+4. **City Flowers.** Slice can detonate a well before the green Menders heal their allies.
+5. **Star Cinema.** Warp one enemy into another. Nine enemies put your combination of movement, defense and area damage to the test.
 6. **Union Station.** The Crowned Eye calls reinforcements at half health. The final result shows what survived, how many enemies fell and your personal best.
 
 Movement between sites gives the player breathing room. Walk, look around or blink straight to the next ring. There is no time penalty for needing a break. Desktop and VR share the same combat rules.
 
 ## Progression
 
-Each of the first five clears gives one power from three choices and up to 12 HP of recovery. The game draws from offense, spellcraft and defense, with a fallback to another category when one runs out. It favors healing below half health and offers combinations based on earlier picks. Upgrades last until the next run. No spending screen interrupts a fight.
+New abilities arrive at fixed levels, even if a shop falls. Each of the first five clears also gives one upgrade from three choices and up to 12 HP of recovery. Every card works with abilities the player will have in the next fight. The game draws from offense, spellcraft and defense, with a fallback to another category when one runs out. It favors healing below half health and offers combinations based on earlier picks. A fresh run starts with Fire alone.
 
 | Starting choice | Follow-up | Change in play |
 | --- | --- | --- |

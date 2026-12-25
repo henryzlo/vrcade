@@ -19,9 +19,19 @@ Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sidewa
 
 ## [Spell Lab](https://henryzlo.github.io/vrcade/?magic)
 
-Defend a fictional NYC avenue from six incursions. Your first cast starts the fight. Orange attacks target the shop. Face it and guard, slice the incoming shot, or catch it in a gravity well. Red attacks target you. Sidestep after the shot leaves the enemy, or raise a shield just before impact to reflect it.
+Defend a fictional NYC avenue from six incursions. Every city run starts with **Fire** in both hands. Hold either trigger or the left mouse button to fire. Shoot orange projectiles to protect the shop and sidestep red shots aimed at you.
 
-Try a gravity well at the apartment windows above Orchard Deli. Feed it three fireballs to pull loose fragments into the well and blow open the facade. Fire and Slice can break glass, tear down fire escapes, wreck cabs and open hydrants. Dodged enemy shots can hit the street, too. Damage lasts until you restart. Only enemy attacks on the marked shop cost you its rescue bonus.
+| Level | What you learn |
+| --- | --- |
+| 2 | Gravity Well and Blink. Pull loose armor and wells, or fuse a well with Fire. |
+| 3 | Ward. Guard the shop or time a parry to return a shot. |
+| 4 | Slice. Cut a well to detonate it or fuse Slice with Fire for a fan of bolts. |
+| 5 | Warp. Throw one enemy into another. |
+| 6 | Bring everything you learned to the final boss. |
+
+These abilities come with the level. Your card pick is an extra upgrade. On Quest, your left hand equips Gravity Well automatically at level 2. Fire stays on the right. Open Controls to see what is available now.
+
+After the first fight, try a gravity well at the apartment windows above Orchard Deli. Feed it three fireballs to pull loose fragments into the well and blow open the facade. Fire and Slice can break glass, tear down fire escapes, wreck cabs and open hydrants. Dodged enemy shots can hit the street, too. Damage lasts until you restart. Only enemy attacks on the marked shop cost you its rescue bonus.
 
 | Action | Quest controllers | Desktop |
 | --- | --- | --- |
@@ -41,7 +51,7 @@ Walk or blink toward the blue ring after each upgrade. The Bellkeeper and the Cr
 
 Finish an incursion to choose a power for this run. Keep a shop standing to redraw once. Your best score and lifetime saves stay in this browser. Three saves unlock First responder and six unlock Rift walk in future offers. See the [progression and playtest plan](SPELL-LAB.md).
 
-**Sandbox** keeps the original physics playground. Switch modes to start a fresh session. Release a sentinel’s glowing core to drop its wings. Slice hot armor to launch explosive fragments.
+**Sandbox** opens the original physics playground with all three spells, pulling and fusion available immediately. Switch modes to start a fresh session. Release a sentinel’s glowing core to drop its wings. Slice hot armor to launch explosive fragments.
 
 To fuse spells, start with your hands apart and a different spell in each. Bring the glowing orbs together without pressing triggers or grips, then spread them apart. Aim with your right hand. On desktop, select one spell with 1, 2 or 3, then hold F and press another spell number.
 

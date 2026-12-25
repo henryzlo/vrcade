@@ -10,6 +10,9 @@ function start(){
 
 test('a late block reflects, a long block drains and a broken shield needs a release',()=>{
   const run=start()
+  run.level=2
+  run.begin()
+  run.phase='fight'
   run.tick(.1,true)
   assert.equal(run.incoming(12),'reflect')
   for(let i=0;i<6;i++)run.tick(.1,true)
@@ -22,6 +25,56 @@ test('a late block reflects, a long block drains and a broken shield needs a rel
   for(let i=0;i<15;i++)run.tick(.1,false)
   run.tick(.1,true)
   assert.equal(run.incoming(12),'reflect')
+})
+
+test('each clear teaches the same abilities regardless of card, redraw or rescue',()=>{
+  const run=start()
+  const lessons=['Gravity Well + Blink','Ward','Slice','Warp','']
+  const unlocked=['fire','well','blink','ward','slice','warp']
+  for(let i=0;i<levels.length;i++){
+    const n=[1,3,4,5,6,6][i]
+    assert.deepEqual(unlocked.filter(k=>run.can(k)),unlocked.slice(0,n))
+    assert.deepEqual(run.spellSlots,i===0?[1]:i<3?[0,1]:[0,1,2])
+    run.phase='fight'
+    run.tick(.1,true)
+    assert.equal(run.guard,i>=2)
+    if(i===5)break
+    if(i%2===0)run.damageSite(100)
+    run.finish()
+    assert.equal(run.nextAbilities,lessons[i])
+    run.delay=0
+    run.reroll()
+    run.pick(i%3)
+  }
+  run.reset(false)
+  assert.deepEqual(run.spellSlots,[1])
+  assert.equal(run.can('warp'),false)
+  run.reset(true)
+  assert.deepEqual(run.spellSlots,[0,1,2])
+  run.reset(false)
+  assert.deepEqual(run.spellSlots,[1])
+})
+
+test('returning players only get usable upgrades, including on a redraw',()=>{
+  for(let i=0;i<120;i++){
+    const run=start()
+    run.rescues=20
+    for(let level=0;level<5;level++){
+      run.phase='fight'
+      run.finish()
+      for(let j=0;j<2;j++){
+        for(const card of run.choices){
+          if(level===0)assert.ok(!['mirror','ricochet'].includes(card.id))
+          if(level<2)assert.ok(!['blade','storm'].includes(card.id))
+          if(level<3)assert.ok(!['warp','rift'].includes(card.id))
+          if(card.needs)assert.ok(run.has(card.needs))
+        }
+        run.delay=0
+        run.reroll()
+      }
+      run.pick(i%3)
+    }
+  }
 })
 
 test('a destroyed shop costs the redraw, never the level',()=>{

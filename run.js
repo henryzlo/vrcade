@@ -7,6 +7,11 @@ export const levels=[
   {name:'Crossfire',     foes:'ssaehasse', hue:0xf264aa},
   {name:'Crowned Eye',   foes:'bseha',     hue:0xffbf43}
 ]
+// Fire stays on 2 so existing shortcuts and the sandbox still match. A second
+// spell enables fusion. Pulling loose objects is part of Gravity Well.
+export const spells=['well','fire','slice']
+const learned={fire:1,well:2,blink:2,ward:3,slice:4,warp:5}
+const titles={fire:'Fire',well:'Gravity Well',blink:'Blink',ward:'Ward',slice:'Slice',warp:'Warp'}
 export const enemies={
   e:{name:'Watcher', hp:46, damage:12, delay:4.6, points:100, color:0x50ffdf},
   s:{name:'Wisp', hp:26, damage:9, delay:3.3, points:80, color:0xffb74e},
@@ -17,21 +22,21 @@ export const enemies={
 }
 export const perks=[
   {id:'nova', title:'Supernova', detail:'Overloaded wells fire\nat every survivor', family:0,needs:'solar'},
-  {id:'storm', title:'Thunderhead', detail:'Fire fans launch\ntwice as many bolts', family:0,needs:'fusion'},
-  {id:'warp', title:'Crash landing', detail:'Warp deals 24 damage\nto nearby enemies', family:0},
-  {id:'ricochet', title:'Ricochet', detail:'Reflections hit another\nfoe for 30 damage', family:1},
-  {id:'step', title:'Slipstream', detail:'Blink twice as often.\nDodge for 0.7 seconds', family:1},
+  {id:'storm', title:'Thunderhead', detail:'Fire fans launch\ntwice as many bolts', family:0,needs:'fusion',ability:'slice'},
+  {id:'warp', title:'Crash landing', detail:'Warp deals 24 damage\nto nearby enemies', family:0,ability:'warp'},
+  {id:'ricochet', title:'Ricochet', detail:'Reflections hit another\nfoe for 30 damage', family:1,ability:'ward'},
+  {id:'step', title:'Slipstream', detail:'Blink twice as often.\nDodge for 0.7 seconds', family:1,ability:'blink'},
   {id:'rescue', title:'First responder', detail:'Heal 18 HP when you\nblock a hit on a shop', family:2,requires:3},
-  {id:'rift', title:'Rift walk', detail:'Blink resets Warp and\ndeals 34 area damage', family:1,requires:6},
+  {id:'rift', title:'Rift walk', detail:'Blink resets Warp and\ndeals 34 area damage', family:1,requires:6,ability:'warp'},
   {id:'fork', title:'Crossfire', detail:'Fire two extra bolts\nat half damage', family:0},
   {id:'arc', title:'Chain lightning', detail:'Hits arc to a second\nfoe for 13 damage', family:0},
   {id:'after', title:'Aftershock', detail:'Kills deal 24 damage\nto nearby enemies', family:0},
-  {id:'blade', title:'Twin edge', detail:'Slice twice as fast\nfor 45 damage', family:1},
-  {id:'solar', title:'Hot start', detail:'Wells start charged\nand blast 40% wider', family:1},
+  {id:'blade', title:'Twin edge', detail:'Slice twice as fast\nfor 45 damage', family:1,ability:'slice'},
+  {id:'solar', title:'Hot start', detail:'Wells start charged\nand blast 40% wider', family:1,ability:'well'},
   {id:'fusion', title:'Confluence', detail:'Double fusion damage\nand halve its cooldown', family:1},
   {id:'heart', title:'Second heart', detail:'Gain 30 max HP\nand recover 45 HP', family:2},
   {id:'drain', title:'Soul siphon', detail:'Recover 6 HP\nwith every kill', family:2},
-  {id:'mirror', title:'Looking glass', detail:'Double parry time\nand shield capacity', family:2},
+  {id:'mirror', title:'Looking glass', detail:'Double parry time\nand shield capacity', family:2,ability:'ward'},
   {id:'frost', title:'Frost veil', detail:'Enemy shots travel\n35% slower', family:2}
 ]
 
@@ -55,6 +60,7 @@ export class Run {
   }
   begin(){
     this.stage=levels[this.level]
+    this.spellSlots=spells.map((_,i)=>i).filter(i=>this.can(spells[i]))
     this.phase=this.sandbox?'free':this.level?'travel':'ready'
     this.integrity=100
     this.threat=false
@@ -68,6 +74,12 @@ export class Run {
     this.combo=this.comboTime=this.fusion=this.safety=this.parry=this.cooldown=this.flash=0
     this.time=this.cleared=0
     this.delay=0
+  }
+  can(ability,level=this.level){
+    return this.sandbox||learned[ability]<=level+1
+  }
+  get nextAbilities(){
+    return Object.keys(learned).filter(key=>learned[key]===this.level+2).map(key=>titles[key]).join(' + ')
   }
   damageSite(damage){
     if(this.phase!=='fight'||!this.integrity)return
@@ -95,7 +107,7 @@ export class Run {
     this.parry-=dt
     this.cooldown-=dt
     if(!block)this.broken=false
-    const defending=block&&!this.broken&&this.cooldown<=0
+    const defending=block&&this.can('ward')&&!this.broken&&this.cooldown<=0
     if(defending&&!this.guard)this.parry=this.has('mirror')?.72:.36
     if(this.guard&&!defending)this.cooldown=.36
     this.guard=defending
@@ -167,6 +179,7 @@ export class Run {
   // rescue lets the player redraw all three. Prioritize evolutions and recovery.
   offer(exclude){
     const pool=perks.filter(p=>!this.has(p.id)&&(!p.needs||this.has(p.needs))&&
+      (!p.ability||this.can(p.ability,this.level+1))&&
       (!p.requires||this.rescues>=p.requires)&&!exclude.includes(p))
     this.choices=[]
     for(let i=0;i<3;i++){

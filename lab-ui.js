@@ -100,11 +100,11 @@ export function labUI(T,camera,run,play){
     box(c,7,7,1426,696,46,'#0b091ff7','#80699c')
     const center=(t,y,size,color)=>text(c,t,720,y,size,color,'center',1320)
     center('INCURSION  '+(run.level+1)+' / '+levels.length+'     •     '+run.site.name.toUpperCase()+'     •     '+run.score.toLocaleString()+' PTS',78,34,gold)
-    center(won?'The crown falls':'Your ward fell',202,84,won?gold:'#ff879b')
+    center(won?'The crown falls':'The street fell',202,84,won?gold:'#ff879b')
     center(run.saved+' buildings saved     •     '+run.kills+' defeated     •     '+run.parries+' parries',282,41,white)
     center('Personal best    '+run.best.toLocaleString(),366,43,mint)
     const goal=run.rescues<3?'3 for First responder':'6 for Rift walk'
-    center('Lifetime rescues   '+run.rescues+(run.rescues<6?' / '+goal:'  •  All powers available'),428,32,white)
+    center('Lifetime rescues   '+run.rescues+(run.rescues<6?' / '+goal:'  •  All rescue rewards unlocked'),428,32,white)
     box(c,304,475,832,112,56,gold)
     center(xr?'Press trigger to play again':'Click or press Enter to play again',549,39,ink)
     center('A new run starts at level 1',655,32,white)
@@ -200,8 +200,11 @@ export function labUI(T,camera,run,play){
     if(key!==deck.key){
       deck.key=key
       c.clearRect(0,0,1440,960)
-      label(c,'Choose a power',720,102,'54px Georgia, serif',paper)
-      line(c,353,84,487,brass);line(c,953,84,1087,brass)
+      const learned=run.nextAbilities
+      const heading=learned?'Level '+(run.level+2)+'   ·   '+learned+' unlocked':'Final incursion'
+      label(c,heading,720,51,'600 31px system-ui',brass)
+      label(c,'Choose an upgrade',720,121,'54px Georgia, serif',paper)
+      line(c,310,104,452,brass);line(c,988,104,1130,brass)
       const offset=run.redraw?155:0
       const hp=run.hp<run.max
       if(hp)label(c,run.hp+' / '+run.max+' HP',720-offset-(xr?175:0),895,'500 32px system-ui',paper)

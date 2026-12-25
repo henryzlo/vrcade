@@ -196,7 +196,11 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     }
     m.position.copy(origin)
     scene.add(m)
-    const speed=site?Math.max(4,origin.distanceTo(destination)/1.6):(g.kind==='s'?4.65:3.9)+run.level*.28
+    let speed=(g.kind==='s'?4.65:3.9)+run.level*.28
+    if(site){
+      const distance=origin.distanceTo(destination)
+      speed=run.can('ward')?Math.max(4,distance/1.6):distance/2
+    }
     shots.push({m,g,site,target:destination.clone(),heading:destination.clone().sub(origin).normalize(),
       speed:speed*(run.has('frost')?.65:1)})
   }
@@ -437,9 +441,32 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     }
     return false
   }
+  // Aim at the orange shot itself. Lead it once at release, then let the
+  // fireball fly normally so enemies and gravity wells can still get in the way.
+  function lead(ray,origin,velocity){
+    const shot=shots.find(s=>s.site&&!s.back&&ray.distanceToPoint(s.m.position)<.56)
+    if(!shot)return
+    const speed=22
+    point.copy(shot.m.position)
+    for(let i=0;i<2;i++){
+      const t=origin.distanceTo(point)/speed
+      point.copy(shot.m.position).addScaledVector(shot.heading,t*shot.speed)
+    }
+    velocity.subVectors(point,origin).setLength(speed)
+  }
   function projectile(from,to,damage,method){
     segment.set(from,to)
     const near=(p,r)=>segment.closestPointToPoint(p,true,point).distanceTo(p)<r
+    // A new player can save the first shop with Fire alone.
+    for(const s of shots){
+      if(!s.site||s.back||!near(s.m.position,.52))continue
+      vanish(s)
+      run.saveSite()
+      fx.emit(s.m.position,0xffbf66,28,.2,4,.066)
+      play('ward',1.25)
+      announce('Shot intercepted')
+      return true
+    }
     for(const g of active){
       const part=g.parts.find(o=>o.hp&&near(o.p,.78))
       if(part){strike(g,part,damage);return true}
@@ -456,5 +483,5 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
       if(g.core.m.position.distanceTo(p)<r)hurt(g,damage,method)
     }
   }
-  return {begin,clear,tick,hurt,area,intercept,projectile,blade,warp,active}
+  return {begin,clear,tick,hurt,area,intercept,lead,projectile,blade,warp,active}
 }

@@ -304,7 +304,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     if(!run.sandbox&&hole.charge<3)city.blast(hole.m.position,1.4+hole.charge*.36)
     hole.m.children[hole.charge-1].material=chargeAura
     fx.emit(hole.m.position,0xffbb33,46,1.5,-2.5,.07)
-    announce('Well charged · '+hole.charge+'/3 · Slice to detonate')
+    announce('Well charged · '+hole.charge+'/3'+(run.can('slice')?' · Slice to detonate':' · Keep firing'))
     if(hole.charge>=3)detonate(hole)
   }
   function aim(h,list){
@@ -331,10 +331,12 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     glow.scale.set(1.3,1.3,2.1)
     m.add(glow)
     const v=ray.direction.clone().applyAxisAngle(new V(0,1,0),angle).multiplyScalar(13)
+    if(method==='fire'&&!run.sandbox)fight.lead(ray,m.position,v)
     fires.push({m,v,damage,method,life:3})
     if(fires.length>18)remove(fires,fires[0])
   }
   function cast(h,fused=false){
+    if(!run.spellSlots.includes(h.spell))return
     const ray=h.ray.ray
     if(h.spell===0){
       play('cast',.65)
@@ -397,8 +399,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     }
   }
   const names=['Gravity well','Fire','Slice']
-  hands.forEach((h,i)=>{
-    h.spell=i;h.flash=0
+  hands.forEach(h=>{
+    h.spell=1;h.flash=0
     h.orb=mesh(sphere,violet,new V(),.026)
     h.beam=mesh(cube,ice,new V(),1)
   })
@@ -415,6 +417,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   const buttons=h=>h.source?.gamepad?.buttons
   const pressed=(side,i)=>hands.some(h=>h.source?.handedness===side&&buttons(h)?.[i]?.pressed)
   const modal=()=>['draft','lost','won'].includes(run.phase)
+  const startingSpell=side=>side==='left'&&run.can('well')?0:1
   function resetScene(){
     fight.clear()
     fx.clear()
@@ -425,6 +428,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     for(const list of [blocks,holes,fires,waves])while(list.length)remove(list,list[0])
     run.site=city.sites[run.level]
     for(const h of hands){
+      if(run.phase==='travel'&&run.level===1)h.spell=startingSpell(h.side)
       h.grab=null
       h.pulling=h.grip
       h.cycle=buttons(h)?.[4]?.pressed
@@ -452,7 +456,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     scene.background.setHex(run.sandbox?0x100a29:0xf6c5a8)
     for(const h of hands){
       h.side=h.source?.handedness
-      h.spell=h.side==='left'?0:1
+      h.spell=startingSpell(h.side)
     }
     resetScene()
   }
@@ -465,7 +469,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   // Two different spell orbs meet, then separate to release a combined cast.
   function fuse(h,a,b){
-    if(run.guard)return
+    if(run.guard||a===b||!run.spellSlots.includes(a)||!run.spellSlots.includes(b))return
     if(run.fusion>0){announce('Fusion ready in '+Math.ceil(run.fusion)+'s');return}
     begin()
     if(!run.sandbox)run.fusion=run.has('fusion')?2.4:4.8
@@ -519,7 +523,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   function controls(dt,keys,xr){
     const caster=xr?hands.find(h=>h.source?.handedness==='right'):hands[0]
-    const warp=!run.sandbox&&caster&&(xr?caster.grip&&!aim(caster,holes):keys.has('KeyE'))
+    const warp=!run.sandbox&&run.can('warp')&&caster&&(xr?caster.grip&&!aim(caster,holes):keys.has('KeyE'))
     if(warp&&!warpHeld&&!run.guard&&run.phase!=='travel'){
       if(run.warp>0)announce('Warp ready in '+Math.ceil(run.warp)+'s')
       else{
@@ -546,14 +550,15 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       if(xr?!show:i){h.orb.visible=h.beam.visible=false;continue}
       if(xr&&h.side!==h.source.handedness){
         h.side=h.source.handedness
-        h.spell=h.side==='left'?0:1
+        h.spell=startingSpell(h.side)
       }
       const prev=h.spell
       const cycle=buttons(h)?.[4]?.pressed
-      if(cycle&&!h.cycle)h.spell=(h.spell+1)%3
+      const slots=run.spellSlots
+      if(cycle&&!h.cycle)h.spell=slots[(slots.indexOf(h.spell)+1)%slots.length]
       h.cycle=cycle
       if(digit===undefined)h.draftKey=false
-      if(!h.draftKey&&!combo&&digit!==undefined)h.spell=digit
+      if(!h.draftKey&&!combo&&slots.includes(digit))h.spell=digit
       if(h.spell!==prev)announce(names[h.spell])
       const ray=h.ray.ray
       h.orb.visible=xr
@@ -573,7 +578,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         h.lock=h.spell!==1
       }
       h.tap=false
-      if(!run.guard&&!(h===caster&&warp)&&(h.grip||keys.has('KeyG')))grab(h,dt)
+      if(run.can('well')&&!run.guard&&!(h===caster&&warp)&&(h.grip||keys.has('KeyG')))grab(h,dt)
       else{h.grab=null;h.pulling=false}
       h.beam.visible=xr||h.flash>0
       h.beam.material=h.orb.material
@@ -668,6 +673,31 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       if(restock>2.5){resetScene();announce('Sentinels returning')}
     }
   }
+  function help(xr){
+    const rows=[
+      [xr?'Left / right stick':'WASD • Right drag','Walk / turn'+(run.can('blink')?(xr?' • Y to blink':' • Shift to blink'):'')]
+    ]
+    if(!run.can('well')){
+      rows.push([xr?'Either trigger':'Left click','Hold to cast Fire'],
+        ['Orange shots','Shoot them to protect the shop'],
+        ['Red shots','Step aside to dodge'],
+        ['Next level',run.nextAbilities])
+    }else{
+      rows.push(xr?['Trigger • A / X','Cast • Cycle that hand’s spell']:
+        [run.can('slice')?'Click • 1 / 2 / 3':'Click • 1 / 2','Cast • Well / Fire'+(run.can('slice')?' / Slice':'')])
+      if(run.sandbox)rows.push([xr?'Either grip':'G','Pull armor or wells'])
+      else{
+        rows.push(run.can('ward')?[xr?'B':'Space','Guard • Tap at impact to reflect']:
+          ['Gravity Well','Feed it three fireballs to overload'])
+        rows.push(run.can('warp')?[xr?'Right / left grip':'E • G','Warp enemy / pull armor or wells']:
+          [xr?'Left grip':'G','Pull armor or wells'])
+      }
+      rows.push(xr?['Fuse spells','Touch different orbs, then pull apart']:['F + number','Fuse with another spell'])
+    }
+    rows.push(xr?['Left stick click',run.sandbox?'Return to city • B for low gravity':'Switch to sandbox']:
+      [run.sandbox?'M • L':'M',run.sandbox?'Return to city • Low gravity':'Switch to sandbox'])
+    return rows
+  }
   return {
     reset,switchMode,run,targets:fight.active,
     pause(){
@@ -677,24 +707,10 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     },
     get dialog(){return modal()},
     title:'Spell Lab',
-    controls:[
-      ['Left / right stick','Walk / turn • Y to blink'],
-      ['Trigger • A / X','Cast • Cycle that hand’s spell'],
-      ['B','Guard • Tap at impact to reflect'],
-      ['Right / left grip','Warp enemy / pull armor or wells'],
-      ['Fuse spells','Touch different orbs, then pull apart'],
-      ['Left stick click','City / sandbox • B low gravity there']
-    ],
-    mouse:[
-      ['WASD • Right drag','Walk • Aim view • Shift to blink'],
-      ['Click • 1 / 2 / 3','Cast • Well / Fire / Slice'],
-      ['Space','Guard • Tap at impact to reflect'],
-      ['E • G','Warp enemy • Pull armor or wells'],
-      ['F + number','Fuse with another spell'],
-      ['M • L','City / sandbox • Low gravity there']
-    ],
-    desktop:'WASD walk · Shift blink · E warp · Space shield · H controls',
-    vr:'Y blink · Right grip warp · B shield · Hold right stick to exit',
+    get controls(){return help(true)},
+    get mouse(){return help(false)},
+    desktop:'WASD walk · Right drag to look · H controls',
+    vr:'Trigger to cast · Tap right stick for controls · Hold it to exit',
     step(dt,pos,forward,keys,xr){
       const mode=keys.has('KeyM')||pressed('left',3)
       if(mode&&!modeHeld)switchMode()
@@ -716,10 +732,9 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         const choice=ui.dialog(xr,hands,keys,dt)
         if(choice>=0){
           if(run.phase==='draft'){
-            const name=run.pick(choice)
+            run.pick(choice)
             resetScene()
             play('ward',1.2)
-            announce(name)
           }else reset()
           ui.dialog(xr,hands,keys)
         }
@@ -762,16 +777,25 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         return ''
       }
       ui.dialog(xr,hands,keys)
-      if(run.phase==='ready')return 'Defend '+run.site.name+'   ·   '+(xr?'Trigger':'Click')+' to cast'
+      if(run.phase==='ready')return 'Defend '+run.site.name+'   ·   '+(xr?'Hold either trigger':'Hold left click')+' for Fire'
       if(run.phase==='travel'){
         const d=Math.max(0,Math.ceil(pos.z-run.site.z))
         const dir=forward.z<-.7?'':forward.x>0?'Turn left  ·  ':'Turn right  ·  '
-        return dir+run.site.name+'   ·   '+d+' m   ·   '+(xr?'Left stick to walk or Y to blink':'W to walk or Shift to blink')
+        const travel=xr?'Left stick to walk or Y to blink':'W to walk or Shift to blink'
+        const lesson=[
+          '',xr?'Left well · Right Fire · Y blink':'1 Well · 2 Fire · Shift blink',
+          (xr?'B':'Space')+' to guard · Tap at impact to reflect',
+          (xr?'A or X':'3')+' to select Slice · Cut a well to detonate',
+          (xr?'Right grip':'E')+' to Warp one enemy into another'
+        ][run.level]
+        const hint=elapsed<3.5&&lesson?lesson:travel
+        return dir+run.site.name+'   ·   '+d+' m   ·   '+hint
       }
       if(run.threat){
         const to=run.site.target.clone().sub(pos).normalize()
         const left=to.x*forward.z-to.z*forward.x>0
-        const tip=to.dot(forward)<=.5?'Face '+run.site.name+' and hold '+(xr?'B':'Space'):run.guard?'Guarding '+run.site.name:run.site.name+'   ·   Hold '+(xr?'B':'Space')+' to guard'
+        const tip=!run.can('ward')?'Shoot the orange attack to save '+run.site.name:
+          to.dot(forward)<=.5?'Face '+run.site.name+' and hold '+(xr?'B':'Space'):run.guard?'Guarding '+run.site.name:run.site.name+'   ·   Hold '+(xr?'B':'Space')+' to guard'
         return left?'← '+tip:tip+' →'
       }
       if(run.damageTime>0)return run.site.name+'   ·   '+(run.integrity?run.integrity+'% intact':'Destroyed')

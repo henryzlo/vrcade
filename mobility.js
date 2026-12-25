@@ -52,7 +52,7 @@ export function mobility(T,scene,rig,camera,hands,run,fx){
     const travel=run.phase==='travel'
     const button=keys.has('ShiftLeft')||keys.has('ShiftRight')||left?.buttons?.[5]?.pressed
     run.blink=Math.max(0,Math.min(travel?.3:1.6,run.blink-dt))
-    const blink=button&&!blinking&&!run.blink
+    const blink=run.can('blink')&&button&&!blinking&&!run.blink
     blinking=button
     if(blink){
       if(stride.lengthSq()<.01)stride.copy(heading)
