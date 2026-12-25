@@ -3,7 +3,7 @@ import {dragon} from './dragon.js'
 import {familiars} from './familiars.js'
 
 // Projectiles commit to a location on release. Footwork, wards and deflections all work.
-export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,charge,city}){
+export function encounter(T,scene,camera,run,fx,{shatter,announce,play,charge,city}){
   const V=T.Vector3,actor=familiars(T)
   const active=[],shots=[]
   const unit=new T.SphereGeometry(1,12,9),hoop=new T.TorusGeometry(1,.037,6,44)
@@ -56,7 +56,7 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
   camera.add(flash)
   let nextSpawn=0,nextVolley=0,beam=0,ashwing
   function hide(){
-    run.threat=warning.visible=false
+    run.dodge=run.threat=warning.visible=false
     trace.visible=ward.visible=flash.visible=false
     for(const shot of shots)scene.remove(shot.m)
     shots.length=0
@@ -118,35 +118,38 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     else if(g.shell)g.shell.visible=false
     play('break',1.34)
     announce(g.dragon?(part.gun?'Fire breath stopped':'Armor down · Hit the dragon'):
-      part.gun?'Cannon destroyed':'Shield down · Hit the eye')
+      part.gun?'Cannon destroyed':'Shield down · Hit the bell')
   }
   function add(slot,kind=run.queue.shift(),owner=null){
-    const base=enemies[kind],boss=kind==='b'||kind==='m',end=kind==='b'
-    const type={...base,hp:Math.round(base.hp*(1+.18*(run.lap-1))),
+    const base=enemies[kind],boss=kind===run.stage.boss,end=kind==='b'
+    const type={...base,hp:boss?run.bossHP:Math.round(base.hp*(1+Math.min(1,.12*(run.lap-1)))),
       damage:base.damage+Math.floor((run.lap-1)/2)}
-    const x=slot*3.55,y=end?3.08:boss?2.15:kind==='r'?3.42:kind==='w'?.66:slot?2.22:1.64
-    const z=run.site.z-(end?9.7:boss?7.9:owner?5.1:slot?6.8:5.45)
-    const tint=materials[kind],display=new T.Group()
-    const g=end||type.beast||type.summons?{core:{m:display},size:end?1.72:owner?.74:1.14,x,y,z}:
-      spawn(x,y,z,tint,slot*2,kind)
-    Object.assign(g,{slot,kind,type,boss,hp:type.hp,clock:1.25+active.length*1.14,
-      owner,age:0,call:1.13,armor:kind==='a',hit:0,pull:new V(),turn:0,parts:[]})
-    g.display=display
+    const scale=({j:2.24,a:1.67,m:1.23,s:.84})[kind]||1
+    const size=({j:1.54,a:1.72,m:1.26,t:1.33,b:1.72,s:.91})[kind]||(owner?.74:1.06)
+    const x=slot*3.47,y=({b:3.08,t:2.83,j:1.19,a:1.49,m:2.11,s:2.57,c:1.46,r:3.42,w:.66})[kind]||2
+    const z=run.site.z-(end?9.7:boss?8.15:owner?5.1:slot?7.18:5.84)
+    const display=new T.Group()
     display.position.set(x,y,z)
+    const g={core:{m:display},display,size,scale,x,y,z,slot,kind,type,boss,hp:type.hp,
+      clock:1.25+active.length*1.14,owner,age:0,call:1.13,armor:kind==='a',
+      hit:0,pull:new V(),turn:0,parts:[],offset:Math.random()*6.28}
     if(end){
       g.dragon=ashwing??=dragon(T)
       display.add(g.dragon.root)
       g.dragon.pose(0,0,false,false)
-    }else if(type.beast||type.summons){
+    }else{
       g.actor=actor(kind)
+      g.shell=g.actor.armor
       display.add(g.actor.root)
+      g.actor.root.scale.setScalar(scale)
       if(owner)g.clock=1.55
     }
-    g.bar=bar(display,end?4.4:g.size*(boss?1.95:1.28),end?2.64:type.summons?1.76:g.size*(boss?1.6:1.18),tint)
+    const top=({t:1.55,a:1.9,b:2.64,j:2.35,m:2.21,e:1.58,d:1.82,k:1.47,c:1.55,h:1.58,s:1.23})[kind]||1.04
+    g.bar=bar(display,boss?3.6:1.18,top,materials[kind])
     const alert=g.alert=new T.Mesh(hoop,red)
     alert.visible=false
     display.add(alert)
-    if(boss){
+    if(end||kind==='m'){
       g.parts=[module(g,false),module(g,true)]
       for(const part of g.parts)part.m.getWorldPosition(part.p)
     }
@@ -159,25 +162,29 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     clear()
     for(const slot of [0,-1,1]){
       if(run.queue.length)add(slot)
-      if(active[0]?.dragon)break
+      // The Queen and Ashwing call in the rest of their wave at half health.
+      if(active[0]?.dragon||active[0]?.kind==='j')break
     }
     // Telegraph a threat on the side of the protected building first.
     const first=active.find(g=>g.slot===Math.sign(run.site.target.x))||active[0]
-    if(first){first.clock=1.14;first.siteNext=true}
+    if(first){first.clock=1.14;first.siteNext=!run.bossWave||!!first.dragon}
     if(first!==active[0])active[0].clock=2.48
   }
   function hurt(g,amount,method){
-    if(!g||!g.hp||run.phase!=='fight')return
-    if(method==='reflect')amount+=35*run.rank('echo')
-    amount*=1+.12*run.rank('power')
-    if(g.boss&&g.parts[0].hp&&method!=='reflect'){
+    if(!g?.hp)return
+    if(run.phase==='ready'&&!run.practice)run.phase='fight'
+    if(run.phase!=='fight')return
+    if(g.parts[0]?.hp&&method!=='reflect'){
       amount*=.3
       if(!g.hinted){announce(g.dragon?'Shatter the blue crystal':'Break the blue shield generator');g.hinted=true}
     }
     if(g.armor){
-      if(method==='blade'||method==='pull'||method==='reflect'||method==='overload'||method==='fusion'){
+      if(['blade','pull','reflect','overload','fusion','smash','car'].includes(method)||amount>=70||g.hp<g.type.hp*.8){
         g.armor=false
-        g.shell.visible=false
+        scene.attach(g.shell)
+        scrap.push({m:g.shell,v:new V(1.4,3,2.2),life:1.3})
+        g.shell=null
+        fx.emit(g.display.position,0x85caff,54,.85,3.1,.105)
         announce('Armor broken')
       }else amount*=.34
     }
@@ -206,18 +213,10 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
         city.blast(p,2.4)
         area(p,5.5,38,'cinder')
       }
-      if(run.has('after')){
-        for(const other of [...active])if(other.core.m.position.distanceTo(p)<5.5)hurt(other,24,'after')
-      }
-    }else if(g.dragon&&g.hp<=g.type.hp*.5&&!g.enraged){
+    }else if((g.dragon||g.kind==='j')&&g.hp<=g.type.hp*.5&&!g.enraged){
       g.enraged=true
       if(!g.alert.visible)g.clock=1.25
-      announce('Ashwing calls reinforcements')
-    }
-    const bounce=method==='reflect'&&run.has('ricochet')
-    if(bounce||run.has('arc')&&(method==='fire'||method==='blade')){
-      const other=active.find(o=>o!==g)
-      if(other){connect(p,other.core.m.position,aqua);hurt(other,bounce?30:13,'arc')}
+      announce(g.dragon?'Ashwing calls reinforcements':'The Silk Queen calls for help')
     }
   }
   function align(m,a,b){
@@ -249,7 +248,7 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
       speed=run.can('ward')?Math.max(4,distance/1.6):distance/2
     }
     shots.push({m,g,site,target:destination.clone(),heading:destination.clone().sub(origin).normalize(),
-      speed:speed*(run.has('frost')?.65:1)})
+      speed})
   }
   function attack(g,pos){
     if(g.kind==='h'&&!g.site){
@@ -263,7 +262,15 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     }
     const origin=g.dragon?g.dragon.mouth.getWorldPosition(new V()):g.core.m.position
     shoot(g,origin,g.site?run.site.target:pos,g.site)
-    if(g.boss&&g.parts[1].hp){
+    if(!g.site&&['t','j','a'].includes(g.kind)){
+      const across=new V().subVectors(pos,origin).cross(up).normalize()
+      const offsets=g.kind==='j'?[-2.6,-1.3,1.3,2.6]:[-1.6,1.6]
+      for(const gap of offsets){
+        const muzzle=origin.clone().addScaledVector(across,g.kind==='a'?Math.sign(gap)*1.67:0)
+        shoot(g,muzzle,pos.clone().addScaledVector(across,gap),false)
+      }
+    }
+    if(g.parts[1]?.hp){
       g.burst=g.dragon?(g.enraged?7:5):1
       g.gap=g.dragon?.24:.48
       if(g.dragon){
@@ -427,6 +434,12 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
   }
   function tick(dt,pos,holes){
     if(run.phase!=='ready'&&run.phase!=='fight')return
+    if(run.rest>0){
+      fall(dt)
+      run.rest=Math.max(0,run.rest-dt)
+      if(!run.rest){begin();play('cast',run.bossWave?.59:.89)}
+      return
+    }
     const world=run.frozen?0:dt
     warning.visible=false
     beam-=dt;trace.visible=beam>0
@@ -437,7 +450,7 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
       if(run.phase==='won')play('ward')
       return
     }
-    if(world&&nextSpawn<=0&&run.queue.length&&!active.some(g=>g.dragon&&!g.enraged)){
+    if(world&&nextSpawn<=0&&run.queue.length&&!active.some(g=>(g.dragon||g.kind==='j')&&!g.enraged)){
       const slot=[0,-1,1].find(i=>!active.some(g=>!g.owner&&g.slot===i))
       if(slot!==undefined)add(slot)
       nextSpawn=.7
@@ -464,22 +477,42 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
         if(world&&charge>.2)fx.emit(g.dragon.mouth.getWorldPosition(point),0xff7823,4,.39,-.85,.11,.4)
       }else if(g.actor){
         if(world){
-          const bob=g.kind==='w'?.044:.21
-          p.set(g.x+.35*Math.sin(g.age*1.73),g.y+bob*Math.cos(g.age*3),g.z).add(g.pull)
+          const t=g.age,phase=t+g.offset
+          const wind=g.alert.visible?1-Math.min(1,Math.max(0,g.clock)):0
+          p.set(g.x,g.y,g.z)
+          switch(g.kind){
+            case 's': // Flit, then hover briefly to cast.
+              p.x+=.73*Math.sin(phase*2.5)*(1-wind)
+              p.y+=.39*Math.sin(phase*3.4)
+              p.z+=.57*Math.sin(phase*1.57)
+              break
+            case 'e':p.y+=.16*Math.sin(phase*2);p.z+=.54*Math.sin(phase);break
+            case 'c':p.y+=.13*Math.sin(phase*3);p.z+=.95*wind;break
+            case 'a':p.x+=1.31*Math.sin(t*1.32);p.z+=.83*wind;break
+            case 'j':
+              p.x+=1.79*Math.sin(t*1.81)
+              p.z+=.58*Math.sin(t*3.62)+1.23*wind
+              break
+            case 't':
+              p.x+=1.96*Math.sin(t*1.14)
+              p.y+=.64*Math.cos(t*1.72)
+              p.z+=1.32*Math.sin(t*1.72)
+              break
+            case 'm':p.y+=.075*Math.sin(t*3);break
+            case 'w':p.x+=.32*Math.sin(phase);p.y+=.044*Math.cos(t*10);break
+            default:p.x+=.32*Math.sin(phase*1.73);p.y+=.21*Math.cos(phase*2)
+          }
+          p.add(g.pull)
           if(g.owner&&!g.warped)hunt(g,dt,pos)
           if(!run.hp){run.delay=.6;hide();return}
           if(!g.hp)continue
           g.display.rotation.y=Math.atan2(pos.x-p.x,pos.z-p.z)
-          g.actor.pose(g.age)
-          g.actor.root.scale.setScalar(Math.min(1,g.age*4)*(g.hit>0?1.11:1))
+          g.actor.pose(g.age,wind)
+          g.actor.root.scale.setScalar(g.scale*Math.min(1,g.age*5)*(1+Math.max(0,g.hit)*.59))
         }
-      }else{
-        g.display.position.copy(p)
-        if(world)g.display.lookAt(pos)
-        g.core.m.material=g.hit>0?hot:g.core.mat
       }
       g.hit-=dt
-      g.bar(g.hp/g.type.hp,g.hit>0?hot:materials[g.kind],g.boss||g.hp<g.type.hp)
+      g.bar(g.hp/g.type.hp,g.hit>0?hot:materials[g.kind],!g.boss&&g.hp<g.type.hp)
       for(const part of g.parts)if(part.hp){
         part.m.getWorldPosition(part.p)
         part.lens.material=(part.hit-=dt)>0?hot:part.tint
@@ -508,8 +541,8 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
           g.warped=null
           fx.emit(p,0x82ffeb,70,.8,4,.11)
           play('break',.9)
-          hurt(other,36,'warp');hurt(g,36,'warp')
-          if(run.has('warp'))area(p,5.5,24,'warp')
+          hurt(other,56,'warp');hurt(g,56,'warp')
+          area(p,3.4,16,'warp',g)
         }
         continue
       }
@@ -529,7 +562,7 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
       }
       if(g.alert.visible){
         g.alert.scale.setScalar((.64+.78*g.clock)*g.size)
-        g.alert.position.z=g.dragon?2.24:g.size*.57
+        g.alert.position.z=g.dragon?2.24:g.size*.95
         if(g.clock<=0){
           attack(g,pos)
           g.alert.visible=false
@@ -559,6 +592,7 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     if(!active.length&&!run.queue.length){hide();return}
     if(world)missiles(world,pos,holes)
     run.threat=warning.visible||shots.some(s=>s.site&&!s.back)
+    run.dodge=shots.some(s=>!s.site&&!s.missed&&!s.back)
   }
   function warp(ray){
     if(run.phase!=='fight')return false
@@ -578,8 +612,8 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
       connect(p,to,aqua)
     }else{
       g.pull.set(0,2.2,0)
-      hurt(g,36,'warp')
-      if(run.has('warp'))area(p,5.5,24,'warp')
+      hurt(g,56,'warp')
+      area(p,3.4,16,'warp',g)
     }
     return true
   }

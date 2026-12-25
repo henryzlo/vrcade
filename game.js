@@ -107,7 +107,7 @@ renderer.setAnimationLoop(()=>{
   const pos = camera.getWorldPosition(new T.Vector3())
   const paused=help(xr,status.textContent)
   if(magic){
-    document.body.classList.toggle('busy',!paused&&['fight','travel','draft'].includes(game.run.phase))
+    document.body.classList.toggle('busy',!paused&&['fight','travel'].includes(game.run.phase))
     document.body.classList.toggle('quiet',paused||game.dialog)
   }
   if(paused){

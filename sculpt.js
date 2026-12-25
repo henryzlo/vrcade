@@ -40,13 +40,32 @@ export function sculpt(T){
     }
   }
   const spike=(a,b,r,col)=>tube([[...a,r],[...b,.004]],col,6)
-  function mesh(parent,mat=hide){
+  function orb(x,y,z,w,h,d,col,n=12){
+    const rings=[]
+    for(let i=0;i<=n/2;i++){
+      const a=i*Math.PI*2/n
+      rings.push([x,y,z-d*Math.cos(a),w*Math.sin(a),h*Math.sin(a)])
+    }
+    tube(rings,col,n)
+  }
+  function mesh(parent,mat=hide,smooth=false){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('color',new T.Float32BufferAttribute(color,3))
     geo.computeVertexNormals()
+    // Soften organic forms while keeping armor, teeth and feathers faceted.
+    if(smooth){
+      const normals=geo.attributes.normal,groups=new Map(),refs=[],tmp=new V()
+      for(let i=0;i<normals.count;i++){
+        const key=Math.round(pos[i*3]*1000)+','+Math.round(pos[i*3+1]*1000)+','+Math.round(pos[i*3+2]*1000)
+        if(!groups.has(key))groups.set(key,new V())
+        refs.push(groups.get(key).add(tmp.fromBufferAttribute(normals,i)))
+      }
+      for(const n of groups.values())n.normalize()
+      refs.forEach((v,i)=>normals.setXYZ(i,v.x,v.y,v.z))
+    }
     parent.add(new T.Mesh(geo,mat))
     pos=[];color=[]
   }
-  return {hide,glow,tri,tube,spike,mesh}
+  return {hide,glow,tri,tube,spike,orb,mesh}
 }

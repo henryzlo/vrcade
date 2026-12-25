@@ -27,141 +27,114 @@ test('a late block reflects, a long block drains and a broken shield needs a rel
   assert.equal(run.incoming(12),'reflect')
 })
 
-test('each clear teaches the same abilities regardless of card, redraw or rescue',()=>{
-  const run=start()
-  const lessons=['Gravity Well + Grab + Blink','Ward + Time Freeze','Slice','Warp','']
-  const unlocked=['fire','well','grab','blink','ward','freeze','slice','warp']
-  for(let i=0;i<levels.length;i++){
-    const n=[1,4,6,7,8,8][i]
-    assert.deepEqual(unlocked.filter(k=>run.can(k)),unlocked.slice(0,n))
-    assert.deepEqual(run.spellSlots,i===0?[1]:i<3?[0,1]:[0,1,2])
-    run.phase='fight'
-    run.tick(.1,true)
-    assert.equal(run.guard,i>=2)
-    if(i===5)break
-    if(i%2===0)run.damageSite(100)
-    run.finish()
-    assert.equal(run.nextAbilities,lessons[i])
-    run.delay=0
-    run.reroll()
-    run.pick(i%3)
-  }
-  run.reset(false)
-  assert.deepEqual(run.spellSlots,[1])
-  assert.equal(run.can('warp'),false)
-  run.reset(true)
-  assert.deepEqual(run.spellSlots,[0,1,2])
-  run.reset(false)
-  assert.deepEqual(run.spellSlots,[1])
-})
-
-test('returning players only get usable upgrades, including on a redraw',()=>{
-  for(let i=0;i<120;i++){
-    const run=start()
-    run.rescues=20
-    for(let level=0;level<5;level++){
-      run.phase='fight'
-      run.finish()
-      for(let j=0;j<2;j++){
-        for(const card of run.choices){
-          if(level===0)assert.ok(!['mirror','ricochet'].includes(card.id))
-          if(level<2)assert.ok(!['blade','storm'].includes(card.id))
-          if(level<3)assert.ok(!['warp','rift'].includes(card.id))
-          if(card.needs)assert.ok(run.has(card.needs))
-        }
-        run.delay=0
-        run.reroll()
-      }
-      run.pick(i%3)
-    }
-  }
-})
-
-test('a destroyed shop costs the redraw, never the level',()=>{
-  const run=start()
-  run.damageSite(120)
-  run.finish()
-  const original=run.choices
-  run.delay=0
-  run.reroll()
-  assert.equal(run.choices,original)
-  assert.equal(run.saved,0)
-  assert.equal(run.phase,'draft')
-  run.pick(1)
-  assert.equal(run.phase,'travel')
-  assert.equal(run.integrity,100)
-  assert.equal(run.upgrades.size,1)
-})
-
-test('specialization and emergency recovery can coexist',()=>{
-  const run=start()
-  run.hp=8
-  run.upgrades.add('solar')
-  run.finish()
-  assert.ok(run.choices.some(p=>p.id==='nova'))
-  assert.ok(run.choices.some(p=>p.id==='heart'||p.id==='drain'))
-})
-
-test('the first lesson is fixed, later waves shuffle and bosses always lead',()=>{
-  const low=()=>0,high=()=>.999
-  assert.deepEqual(wave(levels[0],1,high),['e','e','s'])
+test('every wave has a valid roster, with a distinct boss in the final wave',()=>{
+  assert.equal(levels.length,5)
+  assert.deepEqual(levels.map(l=>l.waves.length),[2,3,4,5,6])
+  assert.equal(new Set(levels.map(l=>l.boss)).size,5)
+  assert.deepEqual(wave(levels[0],0),['e','s','c'])
   for(const stage of levels){
-    const a=wave(stage,1,low),b=wave(stage,1,high)
-    if(stage!==levels[0])assert.notDeepEqual(a,b)
-    assert.equal(a.length,stage.count)
-    assert.ok(wave(stage,2,low).length>stage.count)
-    for(const group of [a,b,wave(stage,99,high)]){
-      assert.ok(group.every(k=>enemies[k]&&!enemies[k].beast))
-      for(const k of stage.foes)assert.ok(group.includes(k))
-      if('mb'.includes(stage.foes[0]))assert.equal(group[0],stage.foes[0])
+    for(let i=0;i<stage.waves.length;i++){
+      const pattern=stage.waves[i],boss=i===stage.waves.length-1
+      for(const seed of [0,.5,.9999]){
+        const group=wave(stage,i,1,()=>seed)
+        assert.equal(group.length,pattern.length)
+        assert.ok(group.every(k=>enemies[k]&&!enemies[k].beast))
+        const bosses=group.filter(k=>levels.some(l=>k===l.boss))
+        assert.deepEqual(bosses,boss?[stage.boss]:[])
+        if(boss)assert.equal(group[0],stage.boss)
+        else assert.equal(new Set(group.slice(0,3)).size,3)
+      }
     }
   }
+  assert.notDeepEqual(wave(levels[2],1,1,()=>.01),wave(levels[2],1,1,()=>.99))
   assert.equal(enemies.k.summons,'r')
   assert.equal(enemies.d.summons,'w')
 })
 
-test('endless laps keep the build, rerolls and score after the unique deck runs out',()=>{
-  const run=start()
-  let kills=0
-  for(let i=0;i<600;i++){
-    assert.equal(run.level,i%6)
-    assert.equal(run.number,i+1)
-    if(i>=6){
-      assert.equal(run.phase,'travel')
-      assert.equal(run.nextAbilities,'')
-      assert.ok(run.can('warp')&&run.can('freeze'))
-      assert.deepEqual(run.spellSlots,[0,1,2])
+function clearWave(run){
+  run.phase='fight'
+  for(const k of run.queue)run.defeat(k,'fire')
+  run.queue.length=0
+  run.finish()
+}
+
+test('five tiers unlock automatically and five boss fights lead to victory',()=>{
+  const run=new Run()
+  const skills=['fire','well','grab','blink','ward','freeze','slice','warp','starfall']
+  let previous=0
+  for(const [i,stage] of levels.entries()){
+    assert.equal(run.level,i)
+    assert.equal(run.stage.tier,['Common','Uncommon','Rare','Epic','Legendary'][i])
+    assert.equal(run.bossHP,(i+1)*100)
+    assert.equal(run.phase,i?'travel':'ready')
+    assert.deepEqual(skills.filter(k=>run.can(k)),skills.slice(0,[1,4,6,8,9][i]))
+    assert.deepEqual(run.spellSlots,i===0?[1]:i<3?[0,1]:[0,1,2])
+    const count=run.kills
+    for(let j=0;j<stage.waves.length;j++){
+      assert.equal(run.wave,j)
+      run.rest=0
+      clearWave(run)
+      if(j<stage.waves.length-1){
+        assert.equal(run.phase,'fight')
+        assert.ok(run.rest>0)
+        run.finish()
+        assert.equal(run.wave,j+1)
+      }
     }
-    run.phase='fight'
-    for(const key of run.queue){run.defeat(key,'fire');kills++}
-    run.finish()
-    assert.equal(run.phase,'draft')
-    if(i===2)assert.equal(run.unlocked,'First responder')
-    if(i===5)assert.equal(run.unlocked,'Rift walk')
-    const original=run.choices
-    assert.equal(new Set(original).size,3)
-    run.delay=0
-    run.reroll()
-    const next=run.choices
-    assert.equal(new Set(next).size,3)
-    assert.ok(next.every(p=>p&&!original.includes(p)&&!run.has(p.id)))
-    run.delay=0
-    run.reroll()
-    assert.equal(run.choices,next)
-    run.pick(i%3)
-    if(i===5)assert.equal(run.upgrades.size,6)
-    assert.equal(run.kills,kills)
+    assert.ok(run.kills-count>previous)
+    previous=run.kills-count
+  }
+  assert.equal(run.phase,'won')
+  assert.equal(run.campaignWon,true)
+  assert.equal(run.kills,70)
+  assert.equal(run.rescues,5)
+  const score=run.score
+  run.advance()
+  assert.equal(run.lap,2)
+  assert.equal(run.phase,'travel')
+  assert.equal(run.bossHP,600)
+  assert.equal(run.score,score)
+  assert.ok(run.can('starfall'))
+  run.reset(false)
+  assert.equal(run.number,1)
+  assert.deepEqual(run.spellSlots,[1])
+  assert.ok(!run.can('starfall'))
+  assert.equal(run.best,score)
+  assert.equal(run.rescues,5)
+})
+
+test('rescuing a shop gives extra recovery, losing it still grants abilities',()=>{
+  for(const destroyed of [true,false]){
+    const run=start()
+    run.hp=32
+    if(destroyed)run.damageSite(120)
+    clearWave(run)
+    assert.equal(run.integrity,destroyed?0:100)
+    assert.equal(run.saved,0)
+    run.rest=0
+    clearWave(run)
+    assert.equal(run.hp,destroyed?49:59)
+    assert.equal(run.phase,'travel')
+    assert.equal(run.saved,destroyed?0:1)
+    assert.equal(run.unlocked,'Gravity Well + Grab + Blink')
+  }
+})
+
+test('endless retains all abilities and keeps adding 100 boss HP per level',()=>{
+  const run=start()
+  for(let i=1;i<=500;i++){
+    assert.equal(run.number,i)
+    assert.equal(run.bossHP,i*100)
+    if(i>5)assert.ok(run.can('warp')&&run.can('starfall'))
+    const rounds=run.stage.waves.length
+    for(let j=0;j<rounds;j++){
+      run.rest=0
+      clearWave(run)
+    }
+    if(i===5)run.advance()
+    assert.equal(run.phase,'travel')
   }
   assert.equal(run.lap,101)
-  assert.ok(Object.keys(run.ranks).length)
-  const best=run.best
-  run.reset(false)
-  assert.equal(run.score,0)
-  assert.equal(run.phase,'ready')
-  assert.equal(run.upgrades.size,0)
-  assert.deepEqual(run.ranks,{})
-  assert.equal(run.rescues,600)
-  assert.equal(run.best,best)
 })
 
 test('time freeze stops attacks and combo decay while player cooldowns progress',()=>{
@@ -203,10 +176,13 @@ test('dragon practice ends after one boss encounter and leaves records alone',()
   run.best=20
   run.rescues=3
   run.reset(false,true)
-  assert.equal(run.number,6)
+  assert.equal(run.number,5)
   assert.equal(run.phase,'ready')
+  assert.ok(run.bossWave)
   assert.equal(run.queue[0],'b')
-  assert.equal(run.stage.name,'Ashwing')
+  assert.equal(run.bossHP,500)
+  assert.ok(run.can('starfall'))
+  assert.equal(enemies[run.stage.boss].name,'Ashwing')
   run.phase='fight'
   run.freeze()
   run.defeat('b','fire')

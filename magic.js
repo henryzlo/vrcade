@@ -1,6 +1,6 @@
 import {district} from './district.js'
 import {mobility} from './mobility.js'
-import {Run} from './run.js'
+import {Run,enemies} from './run.js'
 import {encounter} from './encounter.js'
 import {cues,labUI} from './lab-ui.js'
 import {grasp} from './grasp.js'
@@ -9,7 +9,7 @@ import {sparks} from './sparks.js'
 import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js'
 
 export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
-  const run=new Run(),play=cues(),ui=labUI(T,camera,run,play)
+  const run=new Run(),play=cues(),ui=labUI(T,camera,run)
   const button=document.querySelector('#switch')
   const fx=sparks(T,scene)
   const V=T.Vector3
@@ -98,7 +98,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   scene.add(gate)
   const blocks=[],fires=[],holes=[],waves=[]
-  const fight=encounter(T,scene,camera,run,fx,{spawn:sentinel,shatter,announce,play,charge,city})
+  const fight=encounter(T,scene,camera,run,fx,{shatter,announce,play,charge,city})
   const lift=grasp(T,scene,blocks,city,fight,fx,play)
   const practice=location.hash==='#dragon'
   // A cool edge tint recedes as the spell runs out. Keep the center clear for aiming.
@@ -145,8 +145,6 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   const wingEdge=new T.EdgesGeometry(wing)
   const armor=new T.MeshStandardMaterial({color:0x7b70ae,metalness:.35,roughness:.36})
   let elapsed=0
-  const shieldMat=new T.MeshBasicMaterial({color:0x498aff,transparent:true,opacity:.23,wireframe:true})
-  const shieldGeo=new T.IcosahedronGeometry(1,1)
   function release(b){
     b.guard=null
     b.body.type=C.Body.DYNAMIC
@@ -197,9 +195,9 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   const {position:verts,uv:lensUV}=lens.attributes
   for(let i=0;i<verts.count;i++)lensUV.setXY(i,.5+.5*verts.getX(i),.5+.5*verts.getY(i))
   const gaze=new V()
-  function sentinel(x,y,z,tint,phase,kind='e'){
-    const size=kind==='m'?1.28:kind==='s'?.72:1
-    const group={x,y,z,phase,kind,size}
+  // The original physics sentinels live only in the sandbox.
+  function sentinel(x,y,z,tint,phase){
+    const size=1,group={x,y,z,phase,size}
     function part(dx,dy,w,h,angle,mat){
       const b=block(new V(x+dx*size,y+dy*size,z),new V(w,h,.42).multiplyScalar(size),mat)
       if(!dx&&dy){b.m.geometry=gem;b.m.clear()}
@@ -210,10 +208,6 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         if(!b.guard||ev.body.type!==C.Body.DYNAMIC)return
         const impact=ev.contact.getImpactVelocityAlongNormal()
         if(impact<4.2)return
-        if(!run.sandbox&&elapsed>(group.lastImpact||0)){
-          group.lastImpact=elapsed+.42
-          fight.hurt(group,Math.min(36,impact*2),'throw')
-        }
         detach(b)
       })
       return b
@@ -222,7 +216,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     heart.m.geometry=sphere
     heart.m.clear()
     heart.m.scale.multiplyScalar(.78)
-    const eye=new T.Mesh(lens,kind==='h'?tint:iris(tint))
+    const eye=new T.Mesh(lens,iris(tint))
     eye.scale.set(.62,.62,.32);eye.position.z=.96
     const pupil=new T.Mesh(sphere,core)
     pupil.scale.set(.16,.31,.12);pupil.position.z=1.21
@@ -231,35 +225,9 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     const crown=new T.Mesh(hoop,tint)
     crown.scale.setScalar(1.19);crown.position.z=.44
     heart.m.add(eye,pupil,glint,crown)
-    if('am'.includes(kind)){
-      group.shell=new T.Mesh(shieldGeo,shieldMat)
-      group.shell.scale.setScalar(1.86)
-      heart.m.add(group.shell)
-    }
-    if(kind==='h'){
-      pupil.visible=glint.visible=false
-      for(let i=0;i<2;i++){
-        const bar=new T.Mesh(cube,core);bar.scale.set(.17,.71,.1)
-        bar.rotation.z=i*Math.PI/2;bar.position.z=1.28;eye.rotation.z=-Math.PI/4
-        heart.m.add(bar)
-      }
-    }
-    if(kind==='c'){
-      for(let i=0;i<8;i++){
-        const angle=i*Math.PI/4
-        const spike=new T.Mesh(gem,i%2?gold:tint)
-        spike.position.set(.97*Math.sin(angle),.97*Math.cos(angle),0)
-        spike.rotation.z=-angle;spike.scale.set(.29,.79,.28)
-        heart.m.add(spike)
-      }
-      return group
-    }
-    const wings={s:1,e:3,a:2,h:2,m:3}[kind]
     for(const side of [-1,1]){
-      for(let j=0;j<wings;j++){
-        const plated=kind==='a'
-        const feather=part(side*(.84+j*(plated?.58:.41)),.09+j*.16,plated?.49:.235,
-          (plated?1.35:1.1)-j*.19,-side*(plated?.1:.29),armor)
+      for(let j=0;j<3;j++){
+        const feather=part(side*(.84+j*.41),.09+j*.16,.235,1.1-j*.19,-side*(.1+j*.29),armor)
         feather.m.geometry=wing
         feather.m.children[0].geometry=wingEdge
         const tip=new T.Mesh(gem,tint)
@@ -267,19 +235,18 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         feather.m.add(tip)
       }
     }
-    if(kind!=='s')part(0,.91,.34,.34,Math.PI/4,tint)
-    part(0,-.8,.24,.42,0,kind==='s'?tint:armor)
+    part(0,.91,.34,.34,Math.PI/4,tint)
+    part(0,-.8,.24,.42,0,armor)
     return group
   }
   function hover(b){
-    const {x,y,z,phase,kind,pull}=b.guard
+    const {x,y,z,phase}=b.guard
     const {dx,dy,angle}=b.offset
-    const t=elapsed*(kind==='s'?2.6:1.24)+phase
+    const t=elapsed*1.24+phase
     const flap=Math.sin(t*2.1)*.18
     const yaw=Math.atan2(gaze.x-x,gaze.z-z)
-    const goal=new V(x+dx*Math.cos(yaw)+(kind==='s'?.96:.38)*Math.sin(t*.7),
+    const goal=new V(x+dx*Math.cos(yaw)+.38*Math.sin(t*.7),
       y+dy+.21*Math.sin(t)+flap*Math.abs(dx),z-dx*Math.sin(yaw)+.24*Math.sin(t*.6))
-    if(pull)goal.add(pull)
     b.body.wakeUp()
     b.body.velocity.copy(goal.sub(b.body.position).multiplyScalar(10))
     b.body.quaternion.setFromEuler(0,yaw,angle+Math.sign(dx)*flap)
@@ -314,15 +281,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   function detonate(hole){
     announce(hole.charge===3?'Overload!':hole.charge?'Charged rupture':'Gravity burst')
-    const boost=hole.fused&&run.has('fusion')?2:1
-    blast(hole.m.position,(4.5+hole.charge*1.56)*(run.has('solar')?1.4:1),
-      (hole.fused?50+17*hole.charge:25+hole.charge*23)*boost,hole.fused?'fusion':'overload')
-    if(run.has('nova')&&hole.charge===3){
-      for(const g of fight.active){
-        const p=hole.m.position,d=g.core.m.position.clone().sub(p).normalize()
-        bolt(new T.Ray(p,d),0,36,'overload')
-      }
-    }
+    blast(hole.m.position,4.5+hole.charge*1.56,
+      hole.fused?50+17*hole.charge:25+hole.charge*23,hole.fused?'fusion':'overload')
     play('break',.73)
     remove(holes,hole)
   }
@@ -362,6 +322,33 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     fires.push({m,v,damage,method,power,life:3})
     if(fires.length>18)remove(fires,fires[0])
   }
+  // Five falling fireballs converge on the point under the reticle.
+  // Gravity wells can catch them just like a hand-cast shot.
+  function starfall(h){
+    if(!h||!run.can('starfall')||run.rest)return
+    if(run.starfall){announce('Starfall in '+Math.ceil(run.starfall)+'s');return}
+    begin()
+    const r=h.ray.ray
+    const target=fight.active.find(g=>r.distanceToPoint(g.display.position)<g.size+.42)
+    const center=target?.display.position.clone()||placement(h,4.7)
+    for(let i=0;i<5;i++){
+      const a=i*2.4,dx=Math.sin(a),dz=Math.cos(a)
+      const p=center.clone().addScaledVector(new V(dx,0,dz),i?2.25:0)
+      const m=ember.create()
+      m.position.copy(p).add(new V(dx*2,11+i*3.8,dz*2))
+      m.scale.setScalar(i?.37:.68)
+      scene.add(m)
+      const v=p.clone().sub(m.position).setLength(21)
+      fires.push({m,v,damage:44,method:'starfall',power:1,stop:p.y,life:3})
+    }
+    const ring=mesh(hoop,gold,center,.16)
+    ring.position.y=.075
+    ring.rotation.x=-Math.PI/2
+    waves.push({m:ring,life:.48})
+    run.starfall=run.sandbox?1.5:9
+    play('ward',.72)
+    announce('Starfall')
+  }
   function cast(h,fused=false){
     if(!run.spellSlots.includes(h.spell))return
     const ray=h.ray.ray
@@ -375,13 +362,11 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       }
       const hole={m,charge:0,life:run.sandbox?18:8,fused}
       holes.push(hole)
-      if(run.has('solar'))charge(hole)
-      else announce('Feed the well fire · 0/3')
+      announce('Feed the well a charged fireball')
     }else if(h.spell===1){
-      const power=h.power,damage=Math.round(23+power*85)
+      const power=h.power,damage=Math.round(23+power*57)
       play('cast',1.14-power*.46)
       bolt(ray,0,damage,'fire',power)
-      if(run.has('fork'))for(const side of [-1,1])bolt(ray,.145*side,Math.ceil(damage/2),'scatter',power*.48)
     }else{
       play('cast',1.6)
       h.flash=.14
@@ -391,7 +376,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         h.ray.intersectObjects([...fires,...blocks].map(o=>o.m),false)[0]
       const hole=holes.find(o=>o.m===hit?.object)
       if(hole)return detonate(hole)
-      if(fight.blade(ray,run.has('blade')?45:33))return
+      if(fight.blade(ray,39))return
       if(!hit){
         if(!run.sandbox)city.cut(ray)
         return
@@ -426,6 +411,37 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       }
     }
   }
+  // The first room teaches aiming on live targets. Four small arcs mark
+  // the creature under the player's pointer without obscuring its center.
+  const focus=new T.Group()
+  const reticle=new T.TorusGeometry(1,.018,5,18,.46)
+  for(let j=0;j<4;j++){
+    const arc=new T.Mesh(reticle,ice)
+    arc.rotation.z=j*Math.PI/2-.23
+    focus.add(arc)
+  }
+  scene.add(focus)
+  focus.visible=false
+  function lesson(xr){
+    const held=hands.find(h=>h.fireball.visible)
+    let target
+    for(const h of held?[held]:xr?hands:[hands[0]]){
+      if(xr&&!h.source)continue
+      target=fight.active.find(g=>h.ray.ray.distanceToPoint(g.display.position)<g.size*.68+.18)
+      if(target)break
+    }
+    if(target){
+      focus.visible=true
+      focus.position.copy(target.display.position)
+      focus.lookAt(gaze)
+      focus.scale.setScalar(target.size*(1.24+.045*Math.sin(elapsed*4)))
+      for(const arc of focus.children)arc.material=held?gold:ice
+    }
+    if(fires.some(f=>f.life>2.48)&&!held)return 'Aim for a creature to start'
+    if(held)return !target?'Keep holding and aim at a creature':held.power===1?'Full charge   ·   Release to fire':'Hold to grow the fireball   ·   Release to fire'
+    if(!target)return xr?'Point either hand at a creature':'Move the crosshair onto a creature'
+    return 'Defend '+run.site.name+'   ·   Hold '+(xr?'the trigger':'the mouse button')+' to charge Fire'
+  }
   const names=['Gravity well','Fire','Slice']
   hands.forEach(h=>{
     h.spell=1;h.flash=0
@@ -443,16 +459,17 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       block(new V(x,1.1,-6.7),new V(2,.45,.75),mats[0])
     }
   }
-  let armed=false,separated=false,keyboardFusion=false,toggle=false,modeHeld=false,warpHeld=false,freezeHeld=false
+  let armed=false,separated=false,keyboardFusion=false,toggle=false,modeHeld=false,warpHeld=false,freezeHeld=false,starHeld=false
   const buttons=h=>h.source?.gamepad?.buttons
   const pressed=(side,i)=>hands.some(h=>h.source?.handedness===side&&buttons(h)?.[i]?.pressed)
-  const modal=()=>['draft','lost','won'].includes(run.phase)
+  const modal=()=>run.phase==='lost'||run.phase==='won'
   const startingSpell=side=>side==='left'&&run.can('well')?0:1
-  function resetScene(){
+  function resetScene(advance=false){
+    ui.hide()
+    focus.visible=false
     lift.clear()
-    fight.clear()
+    if(!advance){fight.clear();fx.clear()}
     frost.visible=false
-    fx.clear()
     armed=separated=keyboardFusion=false
     timer=restock=elapsed=0
     world.gravity.y=-6
@@ -464,9 +481,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       h.grab=null
       h.pulling=h.grip
       h.cycle=buttons(h)?.[4]?.pressed
-      h.holdX=h.squeeze=0
+      h.holdSpell=h.squeeze=0
       h.lock=h.held
-      h.draftKey=true
       h.tap=false
       h.fireball.visible=false
       h.flash=h.buffer=h.windup=h.power=0
@@ -496,12 +512,17 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     resetScene()
     if(run.practice)rig.position.z=run.site.z
   }
+  function travel(){
+    if(!run.level){city.reset();rig.position.z=16}
+    resetScene(true)
+    play('ward',1.2)
+  }
   function switchMode(){
     run.sandbox=!run.sandbox
     reset()
   }
   function begin(){
-    if(run.phase==='ready')run.phase='fight'
+    if(run.practice&&run.phase==='ready')run.phase='fight'
   }
   function freeze(){
     if(!run.can('freeze')||run.frozen)return
@@ -516,7 +537,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     if(run.guard||a===b||!run.spellSlots.includes(a)||!run.spellSlots.includes(b))return
     if(run.fusion>0){announce('Fusion ready in '+Math.ceil(run.fusion)+'s');return}
     begin()
-    if(!run.sandbox)run.fusion=run.has('fusion')?2.4:4.8
+    if(!run.sandbox)run.fusion=3.6
     const pair=a+b
     if(pair===1){
       cast({...h,spell:0},true)
@@ -538,9 +559,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       announce('Implosion · Collapse and release')
     }else{
       play('cast',.86)
-      for(let i=-2;i<=2;i++)bolt(h.ray.ray,i*.17,run.has('fusion')?54:27,'fusion')
-      if(run.has('storm'))for(let i=-2;i<=2;i++)bolt(h.ray.ray,i*.17+.065,54,'fusion')
-      announce(run.has('storm')?'Thunderhead':'Fire fan')
+      for(let i=-2;i<=2;i++)bolt(h.ray.ray,i*.17,32,'fusion')
+      announce('Fire fan')
     }
   }
   function grab(h,dt){
@@ -596,7 +616,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       begin()
       cast(h)
       h.buffer=h.power=0
-      h.timers[h.spell]=run.sandbox?.22:[1.22,.3,run.has('blade')?.21:.42][h.spell]
+      h.timers[h.spell]=run.sandbox?.22:[1.22,.3,.32][h.spell]
       h.lock=h.spell!==1
     }else if((h.buffer-=dt)<=0)h.power=0
   }
@@ -606,6 +626,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     if(stop&&!freezeHeld)freeze()
     freezeHeld=stop
     const caster=xr?hands.find(h=>h.source?.handedness==='right'):hands[0]
+    if(keys.has('KeyR')&&!starHeld)starfall(caster)
+    starHeld=keys.has('KeyR')
     // Right grip is still a quick Warp on tap. Holding either grip lifts.
     let tapWarp=false
     if(xr&&caster&&!run.sandbox&&run.can('warp')){
@@ -654,18 +676,20 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       const cycle=buttons(h)?.[4]?.pressed
       const slots=run.spellSlots
       let change=cycle&&!h.cycle
-      if(xr&&h.side==='left'&&run.can('freeze')){
-        // X still cycles on a short tap. A held draft selection must be
-        // released before it can start a new gesture.
-        if(change)h.holdX=.001
-        change=!cycle&&h.holdX>0
-        if(!cycle)h.holdX=0
-        else if(h.holdX>0&&(h.holdX+=dt)>=.32){h.holdX=0;freeze()}
+      if(xr&&run.can(h.side==='left'?'freeze':'starfall')){
+        // A tap changes spells. A hold activates that hand's special.
+        if(change)h.holdSpell=.001
+        change=!cycle&&h.holdSpell>0
+        if(!cycle)h.holdSpell=0
+        else if(h.holdSpell>0&&(h.holdSpell+=dt)>=.32){
+          h.holdSpell=0
+          if(h.side==='left')freeze()
+          else starfall(h)
+        }
       }
       if(change)h.spell=slots[(slots.indexOf(h.spell)+1)%slots.length]
       h.cycle=cycle
-      if(digit===undefined)h.draftKey=false
-      if(!h.draftKey&&!combo&&slots.includes(digit))h.spell=digit
+      if(!combo&&slots.includes(digit))h.spell=digit
       if(h.spell!==prev){
         h.windup=h.power=h.buffer=0
         announce(names[h.spell])
@@ -743,6 +767,12 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       f.m.lookAt(p.clone().add(f.v))
       f.life-=dt
       if(f.life<0){remove(fires,f);continue}
+      if(f.method==='starfall'&&p.y<=f.stop){
+        blast(p,5.1,f.damage,f.method)
+        play('break',.81)
+        remove(fires,f)
+        continue
+      }
       // Aimed shots pass through orbiting debris. Near misses still ignite blocks.
       if(holes.some(o=>{
         const to=o.m.position.clone().sub(p)
@@ -750,7 +780,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       }))continue
       const hit=fight.projectile(from,p,f.damage,f.method,f.power)
       if(hit){
-        blast(p,2.25+4*f.power,Math.round(f.damage*f.power*.43),f.method,hit)
+        blast(p,2.25+2.4*f.power,Math.round(f.damage*f.power*.38),f.method,hit)
         remove(fires,f)
       }else if(p.y<0||blocks.some(b=>(run.sandbox||b.guard)&&b.m.position.distanceTo(p)<.15+b.m.scale.length()*.36)){
         blast(p,4+3*f.power,f.damage*.55,f.method)
@@ -793,8 +823,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     if(!run.can('well')){
       rows.push([xr?'Either trigger':'Left click','Tap for Fire • Hold to charge'],
         ['Orange shots','Shoot them to protect the shop'],
-        ['Red shots','Step aside to dodge'],
-        ['Next level',run.nextAbilities])
+        ['Red shots','Step aside to dodge'])
     }else{
       rows.push(xr?['Trigger • A / X','Cast • Tap A/X to switch spells']:
         [run.can('slice')?'Click • 1 / 2 / 3':'Click • 1 / 2','Cast • Well / Fire'+(run.can('slice')?' / Slice':'')])
@@ -809,14 +838,16 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       if(!run.sandbox)rows.push([xr?'Hold trigger':'Hold click','Charge Fire • Release to shoot'])
       rows.push(xr?['Fuse spells','Touch different orbs, then pull apart']:['F + number','Fuse with another spell'])
       if(run.can('freeze'))rows.push([xr?'Hold X':'Q','Freeze time • 4 seconds'])
+      if(run.can('starfall'))rows.push([xr?'Hold A':'R','Call down Starfall'])
     }
-    rows.push(xr?['Left stick click',run.sandbox?'Return to city • B for low gravity':'Switch to sandbox']:
+    if(run.can('well'))rows.push(xr?['Left stick click',run.sandbox?'Return to city • B for low gravity':'Switch to sandbox']:
       [run.sandbox?'M • L':'M',run.sandbox?'Return to city • Low gravity':'Switch to sandbox'])
     return rows
   }
   return {
     reset,switchMode,run,targets:fight.active,
     pause(){
+      focus.visible=false
       ui.hide()
       move.hide()
       for(const h of hands){
@@ -825,12 +856,16 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       }
     },
     get dialog(){return modal()},
+    directStart:true,
+    get intro(){return !run.sandbox&&run.number===1},
+    get teaching(){return this.intro&&run.phase==='ready'},
     title:'Riftbound',
     get controls(){return help(true)},
     get mouse(){return help(false)},
     desktop:'WASD walk · Right drag to look · H controls',
     vr:'Trigger to cast · Tap right stick for controls · Hold it to exit',
     step(dt,pos,forward,keys,xr){
+      focus.visible=false
       const mode=keys.has('KeyM')||pressed('left',3)
       if(mode&&!modeHeld)switchMode()
       modeHeld=mode
@@ -840,7 +875,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         fight.fall(dt)
         city.step(dt,pos)
         run.delay-=dt
-        // Let the last enemy shatter before the player reads the reward.
+        // Let the dragon fall before showing practice results.
         if(run.phase!=='lost'&&run.delay>-.9){
           world.step(1/90,dt,8)
           for(const b of blocks){
@@ -849,61 +884,51 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
           }
         }
         if(run.delay>.21)return ''
-        const choice=ui.dialog(xr,hands,keys,dt)
-        if(choice>=0){
-          if(run.phase==='draft'){
-            run.pick(choice)
-            if(run.level===0){
-              city.reset()
-              rig.position.z=16
-            }
-            resetScene()
-            play('ward',1.2)
-          }else reset()
-          ui.dialog(xr,hands,keys)
-        }
+        const action=ui.dialog(xr,hands,keys)
+        if(action==='endless'){run.advance();travel()}
+        else if(action==='reset')reset()
         return ''
       }
-      const stopped=run.frozen,charging=run.recharge
+      const stopped=run.frozen,charging=run.recharge,stars=run.starfall
       timer-=dt
       fx.step(dt)
       run.tick(dt,keys.has('Space')||pressed('right',5))
       if(stopped&&!run.frozen)play('ward',1.45)
       if(charging&&!run.recharge)announce('Time Freeze ready')
+      if(stars&&!run.starfall&&!run.sandbox)announce('Starfall ready   ·   '+(xr?'Hold A':'R'))
       const worldDt=run.frozen?0:dt
       elapsed+=worldDt
       diadem.rotation.z+=worldDt*.047
       if(!run.sandbox){
-        const blink=run.blink
         move.step(dt,pos,forward,keys,xr)
-        if(run.blink>blink&&run.phase==='fight'&&run.has('rift')){
-          run.warp=0
-          blast(pos,6.6,34,'blink')
-        }
         city.step(worldDt,pos,holes,fight.active)
         if(run.phase==='travel'){
+          fight.fall(dt)
           gate.rotation.z+=dt*.73
           if(pos.z<=run.site.z+2.5){
             run.phase='fight'
             gate.visible=false
             city.activate(run.level)
             fight.begin()
-            announce(run.level===5?'Ashwing · Blue protects · Orange fuels fire':
-              run.level===2?'Break the blue generator and orange cannon':
-              run.level===3?'Green Menders heal their allies':'Defend '+run.site.name)
+            announce(run.level===4?(xr?'Hold A':'R')+' to call down Starfall':
+              run.level===3?(xr?'Tap right grip':'E')+' to Warp one enemy into another':'Defend '+run.site.name)
           }
         }
       }
       gaze.copy(pos)
       controls(dt,keys,xr)
       physics(dt)
-      if(run.phase==='fight'||run.phase==='ready')fight.tick(dt,pos,holes)
+      if(run.phase==='fight'||run.phase==='ready'){
+        fight.tick(dt,pos,holes)
+        // A clear leads straight to the next ring. No input is consumed.
+        if(run.phase==='travel')travel()
+      }
       frost.visible=run.frozen>0&&!modal()
       frost.material.uniforms.left.value=run.frozen
       if(modal()){
         lift.clear()
         ui.hide()
-        // Suppress lingering shots and beams behind the choice cards.
+        // Suppress lingering shots and beams behind the results.
         for(const list of [waves,fires,holes])for(const o of list)o.m.visible=false
         for(const h of hands){
           h.fireball.visible=h.beam.visible=h.orb.visible=false
@@ -912,13 +937,16 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         move.hide()
         return ''
       }
-      ui.dialog(xr,hands,keys)
+      const boss=fight.active.find(g=>g.boss)
+      ui.stats(xr,boss,elapsed)
+      if(run.rest)return run.bossWave?enemies[run.stage.boss].name+' incoming   ·   '+run.bossHP+' HP':
+        'Wave '+run.wave+' clear   ·   Wave '+(run.wave+1)+' incoming'
       const freezeKey=xr?'Hold X':'Q'
       if(hands.some(h=>h.load)&&!run.frozen)return (xr?'Trigger':'Click')+' to crush   ·   Release to throw'
       if(run.frozen)return 'Time frozen   ·   '+run.frozen.toFixed(1)+' s'
+      if(!run.practice&&run.phase==='ready')return lesson(xr)
       if(hands.some(h=>h.fireball.visible)&&run.phase==='ready')return 'Release to launch the fireball'
-      if(run.practice&&run.phase==='ready')return 'Ashwing   ·   Cast to start   ·   '+freezeKey+' to freeze time'
-      if(run.phase==='ready')return 'Defend '+run.site.name+'   ·   '+(xr?'Tap trigger':'Click')+' to fire   ·   Hold to charge'
+      if(run.practice&&run.phase==='ready')return 'Ashwing   ·   '+(xr?'Hold A':'R')+' for Starfall   ·   '+freezeKey+' to freeze time'
       if(run.phase==='travel'){
         const d=Math.max(0,Math.ceil(pos.z-run.site.z))
         const dir=forward.z<-.7?'':forward.x>0?'Turn left  ·  ':'Turn right  ·  '
@@ -927,12 +955,11 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
           '',xr?'Left well · Right Fire · Y blink':'1 Well · 2 Fire · Shift blink',
           (xr?'B':'Space')+' to guard · '+freezeKey+' to freeze time',
           (xr?'A or X':'3')+' to select Slice · Cut a well to detonate',
-          (xr?'Tap right grip':'E')+' to Warp one enemy into another',
-          'Ashwing · '+freezeKey+' to freeze the fire'
+          (xr?'Hold A':'R')+' for Starfall · Aim at a group'
         ][run.level]
-        const hint=run.lap>1?'Lap '+run.lap+' · '+travel:
-          run.number===2&&elapsed>2.7&&elapsed<7?(xr?'Hold a grip':'Hold G')+' to grab a car · Release to throw':
-          elapsed<3.5&&lesson?lesson:travel
+        const hint=run.lap>1?'Endless · '+travel:
+          run.number===2&&elapsed>4&&elapsed<7?(xr?'Hold a grip':'Hold G')+' to grab a car · Release to throw':
+          elapsed<4&&lesson?lesson:travel
         return dir+run.site.name+'   ·   '+d+' m   ·   '+hint
       }
       if(run.threat){
@@ -942,6 +969,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
           to.dot(forward)<=.5?'Face '+run.site.name+' and hold '+(xr?'B':'Space'):run.guard?'Guarding '+run.site.name:run.site.name+'   ·   Hold '+(xr?'B':'Space')+' to guard'
         return left?'← '+tip:tip+' →'
       }
+      if(run.number===1&&run.dodge)return (xr?'Move the left stick':'Use A or D')+' to dodge the red shot'
       if(run.damageTime>0)return run.site.name+'   ·   '+(run.integrity?run.integrity+'% intact':'Destroyed')
       if(run.broken)return 'Release your shield to recharge'
       if(timer>0)return notice

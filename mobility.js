@@ -66,9 +66,8 @@ export function mobility(T,scene,rig,camera,hands,run,fx,city){
     city.avoidCars(destination,near,far)
     delta.subVectors(destination,pos)
     if(blink&&delta.lengthSq()>.01){
-      const upgraded=run.has('step')
-      run.blink=travel?.3:upgraded?.8:1.6
-      run.safety=Math.max(run.safety,upgraded?.7:.35)
+      run.blink=travel?.3:1.25
+      run.safety=Math.max(run.safety,.42)
       fx.emit(pos,0x6affef,38,.7,2,.055,.36)
       fx.emit(destination,0xbb97ff,48,1.5,-2.2,.045,.38)
     }

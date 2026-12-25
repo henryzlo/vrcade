@@ -141,7 +141,6 @@ export function landmarks({T,root,part,box,plane,plain,paint,shadow,shops,store,
     ['Orchard Deli','#125346','PRODUCE    •    HOT HEROES'],
     ['Metro Books','#254265','BOOKS    •    MAPS    •    PRINTS'],
     ['Eastside Café','#85362b','COFFEE    •    PASTRIES'],
-    ['City Flowers','#6d4564','FRESH CUT    •    BOUQUETS'],
     ['Star Cinema','#76273b','★    NOW SHOWING    ★'],
     ['Union Station','#1b4140','SUBWAY     4     5     6']
   ].map(([name,color,sub],i)=>{
@@ -187,7 +186,7 @@ export function landmarks({T,root,part,box,plane,plain,paint,shadow,shops,store,
     const roof=panel(box,wall,4.12,.93,2.13,0,1.72,-.79)
     const display=site.display=panel(plane,new T.MeshBasicMaterial({map:sign}),4.06,.92,1,0,1.72,.282)
     const awning=panel(box,wall,4.14,.095,.89,0,1.17,.51)
-    const inside=panel(shops[i],store.clone(),3.76,2.48,1,0,.027,-.14)
+    const inside=panel(shops[i<3?i:i+1],store.clone(),3.76,2.48,1,0,.027,-.14)
     const windowMap=paint(640,416,()=>{})
     const window=panel(plane,new T.MeshBasicMaterial({map:windowMap,transparent:true}),3.79,2.46,1,0,.026,.116)
     function glazing(hp){
