@@ -22,6 +22,7 @@ resize()
 window.onresize = resize
 const keys = new Set(), taps = new Set()
 window.onkeydown = e => {
+  if(magic&&e.code==='Space')e.preventDefault()
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
 }
@@ -34,7 +35,10 @@ const hands = [0,1].map(i => {
   controller.addEventListener('connected', e => hand.source = e.data)
   controller.addEventListener('disconnected', () => {hand.source=null;hand.held=hand.grip=false})
   for (const [event,key] of [['select','held'],['squeeze','grip']]) {
-    controller.addEventListener(event+'start', () => hand[key]=true)
+    controller.addEventListener(event+'start', () => {
+      hand[key]=true
+      if(magic&&key==='held')hand.tap=true
+    })
     controller.addEventListener(event+'end', () => hand[key]=false)
   }
   return hand
@@ -63,6 +67,12 @@ canvas.onlostpointercapture = () => look=hands[0].held=false
 const status = document.querySelector('#status'), enter = document.querySelector('#enter')
 const module=await import('./'+mode+'.js')
 const game=await module.start(T,scene,rig,hands,camera)
+if(magic){
+  document.body.classList.add('arena')
+  const change=document.querySelector('#switch')
+  change.hidden=false
+  change.onclick=()=>{game.switchMode();change.blur()}
+}
 const help=hud(T,camera,renderer,game,hands,magic?'right stick':'B')
 const vr = await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)
 enter.hidden = !vr
@@ -75,13 +85,13 @@ enter.onclick = async () => {
   } catch(e) { status.textContent=e.message }
 }
 function reset() {
-  camera.position.set(0,mode==='cats'||magic?1.55:0,0)
+  camera.position.set(0,magic?1.55:0,0)
   camera.rotation.set(0,0,0)
-  hands.forEach(h=>h.held=h.grip=false)
+  hands.forEach(h=>h.tap=h.held=h.grip=false)
   game.reset()
 }
 renderer.xr.addEventListener('sessionend',reset)
-document.querySelector('#reset').onclick=reset
+document.querySelector('#reset').onclick=e=>{reset();e.target.blur()}
 reset()
 const clock = new T.Clock()
 renderer.setAnimationLoop(()=>{
@@ -95,8 +105,14 @@ renderer.setAnimationLoop(()=>{
   }
   const forward = camera.getWorldDirection(new T.Vector3())
   const pos = camera.getWorldPosition(new T.Vector3())
-  if(help(xr,status.textContent)){
+  const paused=help(xr,status.textContent)
+  if(magic){
+    document.body.classList.toggle('busy',!paused&&['fight','travel','draft'].includes(game.run.phase))
+    document.body.classList.toggle('quiet',paused||game.dialog)
+  }
+  if(paused){
     taps.clear()
+    hands.forEach(h=>h.tap=false)
     renderer.render(scene,camera)
     return
   }

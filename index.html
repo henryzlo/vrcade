@@ -13,9 +13,23 @@ a,button{font:600 14px system-ui;color:white;background:#101a2ece;border:1px sol
 .active,#enter{background:#a7ffea;color:#061521}
 canvas{touch-action:none;cursor:crosshair}
 #status{width:100%;text-transform:uppercase;font:bold 14px monospace;letter-spacing:.14em;color:#afffed}
-@media(max-width:860px){b{width:100%;font-size:20px}a,button{padding:7px 10px;font-size:12px}}
+header{padding:2.3vh 3vw;gap:7px}
+header button{padding:9px 13px}
+header #switch {border-color:#e1b868;color:#ffe4a8}
+body.arena footer{padding:1vh 1vw 4vh;gap:8px;background:none}
+body.arena #status{width:auto;max-width:80vw;text-transform:none;color:white;background:#080b16dd;font:600 clamp(14px,1.4vw,19px) system-ui;letter-spacing:.01em;padding:10px 20px;border-radius:22px}
+body.quiet footer,body.arena #status:empty,body.busy #hint,body.busy header>:not(#controls){display:none}
+body.arena #hint{width:100%;font-weight:600;text-shadow:0 1px 5px #000,0 1px 10px #000}
+body.busy footer{bottom:7%;padding:0}
+body.busy header{background:none;justify-content:flex-end}
+body.busy #controls{font-size:12px;opacity:.75}
+body.busy #controls:hover{opacity:1}
+@media(max-width:960px){b{font-size:20px}header button{padding:7px 9px;font-size:12px}a,button{padding:7px 10px;font-size:12px}}
+@media(max-width:765px){b{display:none}header{gap:4px;justify-content:center}a,header button{font-size:11px;padding:6px 8px}}
+@media(max-width:840px){body.busy footer{bottom:18%}}
+@media(max-height:500px){#hint{display:none}}
 </style>
-<header><b>VRCADE</b><a href="./">Deep Space</a><a href="?city">Manhattan</a><a href="?magic">Spell Lab</a><a href="?cats">Gangster Cats</a><button id="controls">Controls</button><button id="reset">Reset</button><button id="enter" hidden>Enter VR</button></header>
+<header><b>VRCADE</b><a href="./">Deep Space</a><a href="?city">Manhattan</a><a href="?magic">Spell Lab</a><button hidden id="switch"></button><button hidden id="sound"></button><button id="controls">Controls</button><button id="reset">Reset</button><button id="enter" hidden>Enter VR</button></header>
 <footer><div id="status">Loading…</div><span id="hint"></span></footer>
 <script type="module" src="./game.js"></script>
 </html>

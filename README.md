@@ -2,7 +2,7 @@
 
 [Open the arcade](https://henryzlo.github.io/vrcade/) in Quest Browser, choose a game, then select **Enter VR**. Press a trigger to dismiss the control card. On desktop, click **Controls** or press **H**.
 
-| Quest control | Manhattan, Deep Space and Gangster Cats | Spell Lab |
+| Quest control | Manhattan and Deep Space | Spell Lab |
 | --- | --- | --- |
 | Show or hide help | Tap B | Click the right thumbstick |
 | Exit VR to switch games | Hold B for 1.25 seconds | Hold the right thumbstick down for 1.25 seconds |
@@ -19,7 +19,27 @@ Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sidewa
 
 ## [Spell Lab](https://henryzlo.github.io/vrcade/?magic)
 
-A or X cycles that hand’s spell. Trigger casts, grip moves wells or pulls armor, B toggles low gravity and Y resets. Rip out a sentinel’s glowing core to drop its wings. Slice hot armor to launch explosive fragments.
+Defend a fictional NYC avenue from six incursions. Your first cast starts the fight. Orange attacks target the shop. Face it and guard, slice the incoming shot, or catch it in a gravity well. Red attacks target you. Sidestep after the shot leaves the enemy, or raise a shield just before impact to reflect it.
+
+| Action | Quest controllers | Desktop |
+| --- | --- | --- |
+| Walk and turn | Left stick, right stick to snap turn | WASD, right drag to look |
+| Blink in the direction of travel | Y | Shift |
+| Cast, hold for rapid fire | Trigger | Left click |
+| Select well, fire or slice | X cycles left hand, A cycles right | 1, 2, 3 |
+| Send a small enemy crashing into another | Aim and squeeze right grip | Aim and press E |
+| Drag wells and pull loose armor | Left grip | Hold G |
+| Shield and parry | B | Space |
+| Pick one power | Point and trigger, or use stick and A or X | Click or 1, 2, 3 |
+| Redraw after a rescue | B on reward screen | R on reward screen |
+| Switch to sandbox and start over | Left stick click | M or Sandbox |
+| Low gravity in sandbox | B | L |
+
+Walk or blink toward the blue ring after each upgrade. The Bellkeeper and the Crowned Eye have separate health bars on their parts. Break the blue generator to expose the core, or the orange cannon to stop extra shots. Menders have green crosses. Eliminate them before they heal their allies.
+
+Finish an incursion to choose a power for this run. Keep a shop standing to redraw once. Your best score and lifetime saves stay in this browser. Three saves unlock First responder and six unlock Rift walk in future offers. See the [progression and playtest plan](SPELL-LAB.md).
+
+**Sandbox** keeps the original physics playground. Switch modes to start a fresh session. Release a sentinel’s glowing core to drop its wings. Slice hot armor to launch explosive fragments.
 
 To fuse spells, start with your hands apart and a different spell in each. Bring the glowing orbs together without pressing triggers or grips, then spread them apart. Aim with your right hand. On desktop, select one spell with 1, 2 or 3, then hold F and press another spell number.
 
@@ -29,12 +49,6 @@ To fuse spells, start with your hands apart and a different spell in each. Bring
 | Gravity + Slice | Implosion draws in armor, spins it, then throws it back out. |
 | Fire + Slice | Fire fan launches five projectiles. |
 
-## [Gangster Cats](https://henryzlo.github.io/vrcade/?cats)
-
-Leave the house and stash three snacks on your green mat before losing nine lives. The left stick moves, the right stick turns, A or X sprints, and the trigger talks, steals or shares food. Recruit a cat to fend off pursuers. Grip hisses at nearby threats and can recover stolen loot from a rival for eight seconds. Hold Y to restart.
-
-On desktop use WASD, drag to look, E to interact, Space to hiss and Shift to sprint.
-
 ## Development
 
-Serve this directory on localhost for desktop testing. Push to main to publish via GitHub Pages. The browser loads Three.js and Cannon directly from jsDelivr. No build step.
+Serve this directory on localhost for desktop testing. Push to main to publish via GitHub Pages. The browser loads Three.js and Cannon directly from jsDelivr. No build step. Run `node --test run.test.mjs` with Node 24 to check the progression and shield rules.

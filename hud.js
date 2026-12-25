@@ -47,7 +47,7 @@ export function hud(T,camera,renderer,game,hands,menuButton){
     button.textContent=open?'Resume':'Controls'
     if(open)draw(renderer.xr.isPresenting)
   }
-  button.onclick=()=>show(!open)
+  button.onclick=()=>{show(!open);button.blur()}
   window.addEventListener('keydown',e=>{
     if(e.repeat||renderer.xr.isPresenting)return
     if(e.code==='KeyH'||(open&&e.code==='Escape'))show(!open)
@@ -75,14 +75,15 @@ export function hud(T,camera,renderer,game,hands,menuButton){
       }
       const trigger=hands.some(h=>h.held)
       if(open&&since===null&&trigger&&!triggering){
-        hands.forEach(h=>h.held=false)
+        hands.forEach(h=>{h.held=h.tap=false})
         show(false)
       }
     }
     triggering=hands.some(h=>h.held)
     card.mesh.visible=open||progress>=0
+    if(card.mesh.visible)game.pause?.()
     card.mesh.scale.setScalar(xr?1:Math.min(1.08,camera.aspect*1.06))
-    strip.mesh.visible=xr&&!card.mesh.visible
+    strip.mesh.visible=xr&&!card.mesh.visible&&!game.dialog&&!!message
     if(strip.mesh.visible&&message!==last){
       last=message
       const c=strip.c
