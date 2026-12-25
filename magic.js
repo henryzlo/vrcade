@@ -14,10 +14,10 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   const world=new C.World({gravity:new C.Vec3(0,-6,0),allowSleep:true})
   world.defaultContactMaterial.restitution=.25
   const lab=new T.Group(),labFog=new T.FogExp2(0x201044,.045)
-  const cityFog=new T.FogExp2(0xf6c5a8,.013)
+  const cityFog=new T.FogExp2(0xf0c5aa,.0096)
   scene.background=new T.Color(0x100a29)
   scene.add(lab)
-  const city=district(T,scene,fx),move=mobility(T,scene,rig,camera,hands,run,fx)
+  const city=district(T,scene,fx,play),move=mobility(T,scene,rig,camera,hands,run,fx)
   run.onDamage=(i,ratio)=>city.damage(i,ratio)
   let container=lab
   container.add(new T.HemisphereLight(0xe1d6ff,0x9d57eb,1.7))
@@ -95,7 +95,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   scene.add(gate)
   const blocks=[],fires=[],holes=[],waves=[]
-  const fight=encounter(T,scene,camera,run,fx,{spawn:sentinel,shatter,announce,play,charge})
+  const fight=encounter(T,scene,camera,run,fx,{spawn:sentinel,shatter,announce,play,charge,city})
   const aura=new T.MeshBasicMaterial({color:0xb696ff,transparent:true,opacity:.78,depthTest:false,depthWrite:false})
   const chargeAura=aura.clone()
   chargeAura.color.setHex(0xffbb47)
@@ -267,6 +267,8 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   function blast(p,power,damage=20,method='blast'){
     if(!run.sandbox&&damage)fight.area(p,power*.72,damage,method)
+    const rupture=method==='overload'||method==='fusion'
+    if(!run.sandbox)city.blast(p,power*(rupture?.68:.3))
     fx.emit(p,0xff922b,90,.3,power*1.8,.09,.66)
     for(const tilt of [0,Math.PI/2]){
       const m=mesh(hoop,gold,p,.1)
@@ -299,6 +301,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
   }
   function charge(hole){
     hole.charge++
+    if(!run.sandbox&&hole.charge<3)city.blast(hole.m.position,1.4+hole.charge*.36)
     hole.m.children[hole.charge-1].material=chargeAura
     fx.emit(hole.m.position,0xffbb33,46,1.5,-2.5,.07)
     announce('Well charged · '+hole.charge+'/3 · Slice to detonate')
@@ -313,6 +316,10 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
     if(distance===4.7&&!run.sandbox){
       const target=fight.active.find(g=>ray.distanceToPoint(g.core.m.position)<g.size+.3)
       if(target)distance=T.MathUtils.clamp(ray.origin.distanceTo(target.core.m.position)-.8,1.65,10)
+      else{
+        const hit=city.trace(ray,16)
+        if(hit)distance=Math.max(1.15,hit.distance-.8)
+      }
     }
     const p=ray.at(distance,new V())
     p.y=Math.max(p.y,.65)
@@ -354,7 +361,11 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
         h.ray.intersectObjects([...fires,...blocks].map(o=>o.m),false)[0]
       const hole=holes.find(o=>o.m===hit?.object)
       if(hole)return detonate(hole)
-      if(fight.blade(ray,run.has('blade')?45:33)||!hit)return
+      if(fight.blade(ray,run.has('blade')?45:33))return
+      if(!hit){
+        if(!run.sandbox)city.cut(ray)
+        return
+      }
       const fire=fires.find(o=>o.m===hit.object)
       if(fire){blast(hit.point,6);remove(fires,fire);return}
       const b=blocks.find(o=>o.m===hit.object)
@@ -628,6 +639,12 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
       }else if(p.y<0||blocks.some(b=>(run.sandbox||b.guard)&&b.m.position.distanceTo(p)<.15+b.m.scale.length()*.36)){
         blast(p,4,f.damage*.55,f.method)
         remove(fires,f)
+      }else if(!run.sandbox){
+        const impact=city.contact(from,p)
+        if(impact){
+          blast(impact,4,f.damage*.55,f.method)
+          remove(fires,f)
+        }
       }
     }
     for(const w of [...waves]){
@@ -719,7 +736,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
           run.warp=0
           blast(pos,6.6,34,'blink')
         }
-        city.step(dt,pos)
+        city.step(dt,pos,holes,fight.active)
         if(run.phase==='travel'){
           gate.rotation.z+=dt*.73
           if(pos.z<=run.site.z+2.5){

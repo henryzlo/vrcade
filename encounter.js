@@ -1,7 +1,7 @@
 import {enemies} from './run.js'
 
 // Projectiles commit to a location on release. Footwork, wards and deflections all work.
-export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,charge}){
+export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,charge,city}){
   const V=T.Vector3
   const active=[],shots=[]
   const unit=new T.SphereGeometry(1,12,9),hoop=new T.TorusGeometry(1,.037,6,44)
@@ -197,7 +197,8 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     m.position.copy(origin)
     scene.add(m)
     const speed=site?Math.max(4,origin.distanceTo(destination)/1.6):(g.kind==='s'?4.65:3.9)+run.level*.28
-    shots.push({m,g,site,target:destination.clone(),speed:speed*(run.has('frost')?.65:1)})
+    shots.push({m,g,site,target:destination.clone(),heading:destination.clone().sub(origin).normalize(),
+      speed:speed*(run.has('frost')?.65:1)})
   }
   function attack(g,pos){
     if(g.kind==='h'&&!g.site){
@@ -274,8 +275,24 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
         }
         continue
       }
+      // A dodged shot keeps going into the scenery along its original line.
+      if(s.missed){
+        if(d<.08){
+          city.blast(p,s.g.boss?3.6:1.65)
+          fx.emit(p,0xff7245,33,.21,4,.063)
+          vanish(s)
+        }
+        continue
+      }
       if(p.distanceTo(pos)>(run.guard?.92:.58)){
-        if(d<.08)vanish(s)
+        if(d<.08){
+          const ground=s.heading.y<0?-p.y/s.heading.y:Infinity
+          const r=new T.Ray(p,s.heading)
+          const impact=city.trace(r,Math.min(ground,18))
+          if(!impact&&ground>18){vanish(s);continue}
+          r.at(impact?.distance??ground,s.target)
+          s.missed=true
+        }
         continue
       }
       const result=run.incoming(s.g.type.damage)

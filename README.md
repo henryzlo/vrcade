@@ -21,6 +21,8 @@ Look to steer, trigger to fly, grip to reverse, A or X to boost and stick sidewa
 
 Defend a fictional NYC avenue from six incursions. Your first cast starts the fight. Orange attacks target the shop. Face it and guard, slice the incoming shot, or catch it in a gravity well. Red attacks target you. Sidestep after the shot leaves the enemy, or raise a shield just before impact to reflect it.
 
+Try a gravity well at the apartment windows above Orchard Deli. Feed it three fireballs to pull loose fragments into the well and blow open the facade. Fire and Slice can break glass, tear down fire escapes, wreck cabs and open hydrants. Dodged enemy shots can hit the street, too. Damage lasts until you restart. Only enemy attacks on the marked shop cost you its rescue bonus.
+
 | Action | Quest controllers | Desktop |
 | --- | --- | --- |
 | Walk and turn | Left stick, right stick to snap turn | WASD, right drag to look |
@@ -50,6 +52,8 @@ To fuse spells, start with your hands apart and a different spell in each. Bring
 | Fire + Slice | Fire fan launches five projectiles. |
 
 Spell Lab uses `cardFan1.ogg` from [Kenney’s Casino Audio](https://cc0-sounds.exi.software/collection/kenney_casinoaudio/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)) when dealing new powers. **Sound off** mutes it along with the combat effects.
+
+The street uses local WebP copies of Poly Haven’s [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) and [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) under [CC0](https://polyhaven.com/license). The window, shop, damaged room and tree textures in `avenue/` were generated for this game.
 
 ## Development
 
