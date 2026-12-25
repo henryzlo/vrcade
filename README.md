@@ -49,6 +49,8 @@ To fuse spells, start with your hands apart and a different spell in each. Bring
 | Gravity + Slice | Implosion draws in armor, spins it, then throws it back out. |
 | Fire + Slice | Fire fan launches five projectiles. |
 
+Spell Lab uses `cardFan1.ogg` from [Kenney’s Casino Audio](https://cc0-sounds.exi.software/collection/kenney_casinoaudio/) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)) when dealing new powers. **Sound off** mutes it along with the combat effects.
+
 ## Development
 
 Serve this directory on localhost for desktop testing. Push to main to publish via GitHub Pages. The browser loads Three.js and Cannon directly from jsDelivr. No build step. Run `node --test run.test.mjs` with Node 24 to check the progression and shield rules.

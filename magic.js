@@ -7,7 +7,7 @@ import {sparks} from './sparks.js'
 import * as C from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js'
 
 export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
-  const run=new Run(),ui=labUI(T,camera,run),play=cues()
+  const run=new Run(),play=cues(),ui=labUI(T,camera,run,play)
   const button=document.querySelector('#switch')
   const fx=sparks(T,scene)
   const V=T.Vector3
@@ -696,7 +696,7 @@ export function start(T,scene,rig,hands,camera=new T.PerspectiveCamera()){
           }
         }
         if(run.delay>.21)return ''
-        const choice=ui.dialog(xr,hands,keys)
+        const choice=ui.dialog(xr,hands,keys,dt)
         if(choice>=0){
           if(run.phase==='draft'){
             const name=run.pick(choice)

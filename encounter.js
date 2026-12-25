@@ -306,7 +306,9 @@ export function encounter(T,scene,camera,run,fx,{spawn,shatter,announce,play,cha
     }
     nextVolley-=dt;nextSpawn-=dt
     if(!active.length&&!run.queue.length&&run.phase==='fight'){
-      run.finish();hide();play('ward');return
+      run.finish();hide()
+      if(run.phase==='won')play('ward')
+      return
     }
     if(nextSpawn<=0&&run.queue.length&&active.length<3&&!active.some(g=>g.kind==='b'&&!g.enraged)){
       add([0,-1,1].find(slot=>!active.some(g=>g.slot===slot)))

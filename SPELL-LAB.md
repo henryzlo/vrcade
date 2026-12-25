@@ -26,7 +26,13 @@ Each of the first five clears gives one power from three choices and up to 12 HP
 
 A surviving shop pays for one redraw on that reward screen. A lost shop leaves a broken storefront and costs the redraw. It still pays the level reward so the player has a chance to recover. Lifetime rescues add two options to future choices. First responder opens at three saves and heals on shop interceptions. Rift walk opens at six. Starting health and basic spells stay the same for every run.
 
-A kill within four seconds extends the multiplier up to 5×. A hit resets the chain. Each intercepted shop attack adds 125 points. Each clear adds 200, a damage-free clear adds 300, and each remaining percent of building integrity adds five. Score lives on the results and power screens.
+A kill within four seconds extends the multiplier up to 5×. A hit resets the chain. Each intercepted shop attack adds 125 points. Each clear adds 200, a damage-free clear adds 300, and each remaining percent of building integrity adds five. The final results show the score and personal best.
+
+## Choosing a power
+
+Three illustrated cards fan out over the dimmed street. Each one shows a single effect. The focused card lifts and turns ivory. Health appears only when the player is hurt, and Redraw only appears while it is available. The numbers on desktop are keyboard shortcuts. On Quest, point and pull the trigger, or use the stick and press A or X.
+
+The [Slay the Spire reward screen](https://exp.gg/zh_tw/74454/) helped shape how the three options sit side by side. [Until You Fall’s augment selection](https://www.worldofgeekstuff.com/until-you-fall-review/) informed how to keep the world visible while a player points at a reward. The illustrations are original.
 
 ## Design references
 

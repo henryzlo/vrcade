@@ -21,6 +21,8 @@ body.arena #status{width:auto;max-width:80vw;text-transform:none;color:white;bac
 body.quiet footer,body.arena #status:empty,body.busy #hint,body.busy header>:not(#controls){display:none}
 body.arena #hint{width:100%;font-weight:600;text-shadow:0 1px 5px #000,0 1px 10px #000}
 body.busy footer{bottom:7%;padding:0}
+body.busy.quiet canvas{cursor:default}
+body.busy.quiet.pick canvas{cursor:pointer}
 body.busy header{background:none;justify-content:flex-end}
 body.busy #controls{font-size:12px;opacity:.75}
 body.busy #controls:hover{opacity:1}

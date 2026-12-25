@@ -16,23 +16,23 @@ export const enemies={
   b:{name:'Crowned Eye', hp:460, damage:22, delay:3.25, points:1000, color:0xff638c}
 }
 export const perks=[
-  {id:'nova', title:'Supernova', detail:'Overloads fire a bolt at every survivor.', family:0,needs:'solar'},
-  {id:'storm', title:'Thunderhead', detail:'Fire fans launch twice as many bolts.', family:0,needs:'fusion'},
-  {id:'warp', title:'Crash landing', detail:'Warp blasts nearby enemies for 24.', family:0},
-  {id:'ricochet', title:'Ricochet', detail:'Reflected shots arc to a second foe for 30.', family:1},
-  {id:'step', title:'Slipstream', detail:'Blink twice as often. Evade for 0.7 s.', family:1},
-  {id:'rescue', title:'First responder', detail:'Block a hit on a store to heal 18 HP.', family:2,requires:3},
-  {id:'rift', title:'Rift walk', detail:'Blink resets Warp and bursts for 34 damage.', family:1,requires:6},
-  {id:'fork', title:'Crossfire', detail:'Fire two extra bolts for half damage.', family:0},
-  {id:'arc', title:'Chain lightning', detail:'Direct hits arc to a second enemy for 13.', family:0},
-  {id:'after', title:'Aftershock', detail:'Defeated foes deal 24 damage to neighbors.', family:0},
-  {id:'blade', title:'Twin edge', detail:'Slice twice as fast for 45 damage.', family:1},
-  {id:'solar', title:'Hot start', detail:'Wells start charged and blast 40% wider.', family:1},
-  {id:'fusion', title:'Confluence', detail:'Double fusion damage. Halve its cooldown.', family:1},
-  {id:'heart', title:'Second heart', detail:'Gain 30 max health and recover 45 HP.', family:2},
-  {id:'drain', title:'Soul siphon', detail:'Every kill restores 6 health.', family:2},
-  {id:'mirror', title:'Looking glass', detail:'Double the parry window and ward capacity.', family:2},
-  {id:'frost', title:'Frost veil', detail:'Enemy shots fly 35% slower.', family:2}
+  {id:'nova', title:'Supernova', detail:'Overloaded wells fire\nat every survivor', family:0,needs:'solar'},
+  {id:'storm', title:'Thunderhead', detail:'Fire fans launch\ntwice as many bolts', family:0,needs:'fusion'},
+  {id:'warp', title:'Crash landing', detail:'Warp deals 24 damage\nto nearby enemies', family:0},
+  {id:'ricochet', title:'Ricochet', detail:'Reflections hit another\nfoe for 30 damage', family:1},
+  {id:'step', title:'Slipstream', detail:'Blink twice as often.\nDodge for 0.7 seconds', family:1},
+  {id:'rescue', title:'First responder', detail:'Heal 18 HP when you\nblock a hit on a shop', family:2,requires:3},
+  {id:'rift', title:'Rift walk', detail:'Blink resets Warp and\ndeals 34 area damage', family:1,requires:6},
+  {id:'fork', title:'Crossfire', detail:'Fire two extra bolts\nat half damage', family:0},
+  {id:'arc', title:'Chain lightning', detail:'Hits arc to a second\nfoe for 13 damage', family:0},
+  {id:'after', title:'Aftershock', detail:'Kills deal 24 damage\nto nearby enemies', family:0},
+  {id:'blade', title:'Twin edge', detail:'Slice twice as fast\nfor 45 damage', family:1},
+  {id:'solar', title:'Hot start', detail:'Wells start charged\nand blast 40% wider', family:1},
+  {id:'fusion', title:'Confluence', detail:'Double fusion damage\nand halve its cooldown', family:1},
+  {id:'heart', title:'Second heart', detail:'Gain 30 max HP\nand recover 45 HP', family:2},
+  {id:'drain', title:'Soul siphon', detail:'Recover 6 HP\nwith every kill', family:2},
+  {id:'mirror', title:'Looking glass', detail:'Double parry time\nand shield capacity', family:2},
+  {id:'frost', title:'Frost veil', detail:'Enemy shots travel\n35% slower', family:2}
 ]
 
 export class Run {
