@@ -1,8 +1,10 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
 import {hud} from './hud.js'
-const magic = location.search === '?magic'
-const city = location.search === '?city'
-document.links[magic?2:+city].className = 'active'
+const selected=Array.from(document.links).find(link=>link.search===location.search)||document.links[0]
+selected.className='active'
+const mode=selected.search.slice(1)||'space'
+const magic=mode==='magic'
+const city=mode==='city'
 const renderer = new T.WebGLRenderer({antialias:true})
 renderer.xr.enabled = true
 renderer.xr.setFramebufferScaleFactor(.8)
@@ -59,7 +61,8 @@ canvas.onpointermove = e => {
 }
 canvas.onlostpointercapture = () => look=hands[0].held=false
 const status = document.querySelector('#status'), enter = document.querySelector('#enter')
-const game = await (magic ? import('./magic.js') : city ? import('./city.js') : import('./space.js')).then(m=>m.start(T,scene,rig,hands))
+const module=await import('./'+mode+'.js')
+const game=await module.start(T,scene,rig,hands,camera)
 const help=hud(T,camera,renderer,game,hands,magic?'right stick':'B')
 const vr = await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false)
 enter.hidden = !vr
@@ -72,7 +75,7 @@ enter.onclick = async () => {
   } catch(e) { status.textContent=e.message }
 }
 function reset() {
-  camera.position.set(0,magic?1.55:0,0)
+  camera.position.set(0,mode==='cats'||magic?1.55:0,0)
   camera.rotation.set(0,0,0)
   hands.forEach(h=>h.held=h.grip=false)
   game.reset()

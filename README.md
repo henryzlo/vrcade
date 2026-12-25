@@ -2,7 +2,7 @@
 
 [Open the arcade](https://henryzlo.github.io/vrcade/) in Quest Browser, choose a game, then select **Enter VR**. Press a trigger to dismiss the control card. On desktop, click **Controls** or press **H**.
 
-| Quest control | Manhattan and Deep Space | Spell Lab |
+| Quest control | Manhattan, Deep Space and Gangster Cats | Spell Lab |
 | --- | --- | --- |
 | Show or hide help | Tap B | Click the right thumbstick |
 | Exit VR to switch games | Hold B for 1.25 seconds | Hold the right thumbstick down for 1.25 seconds |
@@ -28,6 +28,12 @@ To fuse spells, start with your hands apart and a different spell in each. Bring
 | Gravity + Fire | Solar well starts with two charges. Fire once more to overload or slice to detonate early. |
 | Gravity + Slice | Implosion draws in armor, spins it, then throws it back out. |
 | Fire + Slice | Fire fan launches five projectiles. |
+
+## [Gangster Cats](https://henryzlo.github.io/vrcade/?cats)
+
+Leave the house and stash three snacks on your green mat before losing nine lives. The left stick moves, the right stick turns, A or X sprints, and the trigger talks, steals or shares food. Recruit a cat to fend off pursuers. Grip hisses at nearby threats and can recover stolen loot from a rival for eight seconds. Hold Y to restart.
+
+On desktop use WASD, drag to look, E to interact, Space to hiss and Shift to sprint.
 
 ## Development
 
