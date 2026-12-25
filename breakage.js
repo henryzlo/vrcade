@@ -1,14 +1,20 @@
 // Street impacts share the same bounds for fire, slice, gravity and stray enemy shots.
-// The rigid parts stay in the street's existing instance batches. Only fragments move.
-export function breakage(T,root,fx,play,paint){
+// Parked and lifted cars both use the street's existing instance batches.
+export function breakage(T,root,fx,play,paint,onWreck){
   const V=T.Vector3,hidden=new T.Matrix4().makeScale(0,0,0)
-  const pieces=[],shops=[],changed=new Set(),jets=new Set()
+  const pieces=[],shops=[],cars=[],changed=new Set(),jets=new Set(),fires=new Set()
   function add(kind,x,y,z,w,h,d,layers,wreck=[],extra){
     const center=new V(x,y,z)
     const bounds=[new T.Box3().setFromCenterAndSize(center,new V(w,h,d))]
     if(extra)bounds.push(new T.Box3().setFromCenterAndSize(...extra))
-    pieces.push({kind,bounds,center,layers,wreck,stage:0})
+    const piece={kind,bounds,center,layers,wreck,stage:0}
+    pieces.push(piece)
     for(const item of wreck)item.hidden=true
+    if(kind==='car'){
+      piece.roof=bounds[0].max.y
+      for(const item of layers[1])item.hidden=true
+      cars.push(piece)
+    }
   }
   function show(items,on){
     for(const {batch,index,pose} of items){
@@ -59,7 +65,40 @@ export function breakage(T,root,fx,play,paint){
     ray.set(a,delta.normalize())
     return trace(ray,length)?.point
   }
-
+  // Keep the player out of parked cars, sliding along the nearest side.
+  // Resolve only the landing point for Blink so it can hop over a car.
+  function avoidCars(pos,near,far){
+    for(const o of cars){
+      if(o.stage===2)continue
+      const dx=pos.x-o.center.x,dz=pos.z-o.center.z
+      if(Math.abs(dx)>=1.32||Math.abs(dz)>=2.61)continue
+      const z=o.center.z+(dz<0?-2.61:2.61)
+      if(z<near||z>far||1.32-Math.abs(dx)<2.61-Math.abs(dz))pos.x=o.center.x-Math.sign(o.center.x)*1.32
+      else pos.z=z
+    }
+  }
+  function liftCar(o){
+    const items=o.layers[o.stage]
+    changed.add(o)
+    o.stage=2
+    fires.delete(o)
+    const origin=new T.Matrix4().makeTranslation(-o.center.x,-o.center.y,-o.center.z)
+    const transform=new T.Matrix4(),matrix=new T.Matrix4()
+    // A car's baked ground shadow stays out of the air with it.
+    const parts=items.filter(i=>!i.batch.mat.transparent)
+    show(items,false)
+    return {
+      move(object){
+        object.updateMatrix()
+        transform.multiplyMatrices(object.matrix,origin)
+        for(const {batch,index,pose} of parts){
+          batch.mesh.setMatrixAt(index,matrix.multiplyMatrices(transform,pose))
+          batch.mesh.instanceMatrix.needsUpdate=true
+        }
+      },
+      hide(){show(parts,false)}
+    }
+  }
   const random=Math.random,pose=new T.Object3D(),tint=new T.Color()
   function pool(geo,mat,count){
     const mesh=new T.InstancedMesh(geo,mat,count)
@@ -132,11 +171,25 @@ export function breakage(T,root,fx,play,paint){
   }
   function breakPart(o,all){
     do{
-      const k=o.stage++,kind=k?'brick':o.kind
+      const k=o.stage++,kind=o.kind==='car'?'metal':k?'brick':o.kind
       show(o.layers[k],false)
       changed.add(o)
       burst(o.center,kind,kind==='glass'?18:12)
       if(kind==='hydrant')jets.add(o)
+      if(o.kind==='car'){
+        if(!k){
+          show(o.layers[1],true)
+          o.bounds[0].max.y=1.08
+          burst(o.center,'glass',24)
+          scorch(o.center,5.2)
+          fx.emit(o.center,0xff7e17,85,1.4,6,.19,.85)
+          fx.emit(o.center,0xffdf70,47,.65,5,.12,.5)
+          play('break',.69)
+          o.burn=3.6
+          fires.add(o)
+          onWreck?.(o.center)
+        }else fires.delete(o)
+      }
       if(o.stage===o.layers.length)show(o.wreck,true)
     }while(all&&o.stage<o.layers.length)
   }
@@ -164,6 +217,16 @@ export function breakage(T,root,fx,play,paint){
     if(count)play('break',count>3?.84:1.28)
   }
   function step(dt,pos,holes){
+    for(const o of fires){
+      if((o.burn-=dt)<=0){fires.delete(o);continue}
+      if(!dt||o.center.distanceToSquared(pos)>625)continue
+      point.copy(o.center);point.z+=1.38;point.y=1.1
+      fx.emit(point,0xff7412,3,.51,1.23,.1,.41)
+      if(random()<dt*7){
+        const c=clouds[puff++%clouds.length]
+        c.p.copy(point);c.life=1;c.size=2.8;c.color=0x211d23
+      }
+    }
     for(const o of jets)if(o.center.distanceToSquared(pos)<400&&random()<dt*40)burst(o.center,'water',1)
     let n=0
     for(const o of fragments){
@@ -212,14 +275,15 @@ export function breakage(T,root,fx,play,paint){
   }
   function reset(){
     for(const o of changed){
-      for(const layer of o.layers)show(layer,true)
+      for(const [i,layer] of o.layers.entries())show(layer,o.kind!=='car'||!i)
+      if(o.kind==='car')o.bounds[0].max.y=o.roof
       show(o.wreck,false)
       o.stage=0
     }
-    changed.clear();jets.clear()
+    changed.clear();jets.clear();fires.clear()
     for(const o of fragments)o.life=0
     for(const c of clouds)c.life=0
     mark=scars.count=rubble.count=dust.count=0
   }
-  return {add,protect,trace,contact,cut,blast,burst,step,reset}
+  return {add,protect,trace,contact,cut,blast,burst,step,reset,avoidCars,liftCar}
 }

@@ -44,44 +44,50 @@ export function curbside(kit){
     vertices.setZ(i,vertices.getZ(i)*.56-.03)
   }
   cabin.computeVertexNormals()
-  function cab(side,z){
-    const x=side*7.42
-    shadow(x,z,3.8,7.5)
-    part(x,.46,z,1.82,.19,4.49,tire)
-    part(x,.7,z,1.87,.41,4.42,0x784525)
-    const body=[part(x,.81,z,2.01,.68,4.58,yellow,hull),
-      part(x,1.34,z-.08,1.84,.63,3.08,0x8e9db0,cabin,windshield),
-      part(x,1.68,z-.18,1.59,.115,1.85,yellow,hull),
-      part(x,1.83,z-.22,.91,.22,.28,0xffe5ac,box,bulbs),
-      part(x,1.75,z-.23,.99,.057,.31,tire)]
+  // Two rows of curbside cars share the taxi body. Glass and paint peel
+  // away together, leaving a lower collision box around a buckled chassis.
+  function car(side,z,color){
+    const x=side*5.06,taxi=color===yellow
+    const body=[part(x,.67,z,2.01,.68,4.58,color,hull),
+      part(x,1.2,z-.08,1.84,.63,3.08,0x8e9db0,cabin,windshield),
+      part(x,1.54,z-.18,1.59,.115,1.85,color,hull)]
+    if(taxi)body.push(part(x,1.69,z-.22,.91,.22,.28,0xffe5ac,box,bulbs),
+      part(x,1.61,z-.23,.99,.057,.31,tire))
+    const wreck=[shadow(x,z,3.8,7.5,.007),
+      part(x,.32,z,1.82,.19,4.49,tire),
+      part(x,.56,z,1.87,.41,4.42,0x453739),
+      part(x,.92,z,1.68,.31,2.61,iron,cabin,plain,.14),
+      part(x,.65,z+1.52,1.73,.35,1.15,0x2b2526,hull),
+      part(x-side*.91,.79,z+.15,.07,.66,1.04,0x282428,box,plain,.21),
+      part(x,1.04,z+1.46,1.81,.08,1.47,0x61392c,box,plain,.64,0,.12),
+      part(x-side*1.22,.52,z,.14,1.04,1.19,0x603e32,box,plain,0,side*.57,-side*.29)]
+    body.push(shadow(x,z,3.8,7.5,.007),part(x,.32,z,1.82,.19,4.49,tire))
     for(const a of [-1,1]){
-      part(x,.52,z+a*1.4,.7,1.98,.7,tire,wheel,plain,0,0,Math.PI/2)
-      part(x,.52,z+a*1.4,.44,2,.44,chrome,wheel,plain,0,0,Math.PI/2)
-      part(x,.52,z+a*1.4,.28,2.02,.28,steel,wheel,plain,0,0,Math.PI/2)
-      body.push(part(x,.58,z+a*2.25,1.89,.17,.17,iron),
-        part(x,.68,z+a*2.34,1.87,.034,.025,chrome),
-        part(x,.9,z+a*2.27,.83,.26,.049,tire),
-        part(x,.73,z+a*2.35,.43,.19,.03,0xffbc3d),
-        part(x+a*.85,1.34,z-.22,.097,.66,.092,iron,box,plain,0,0,a*.21),
-        part(x+a*.952,.62,z,.025,.04,4.1,iron),
-        part(x+a*.965,.866,z+.33,.39,.39,1,0xffffff,plane,seal,0,a*Math.PI/2),
-        part(x+a*.967,.864,z-.21,.012,.43,.012,0xa06a2d),
-        part(x+a*.78,1.31,z+1.07,.11,.95,.073,yellow,box,plain,-.86,0,a*.22),
-        part(x+a*1.01,1.17,z+.76,.21,.12,.17,yellow))
+      for(const layer of [body,wreck])layer.push(
+        part(x,.35,z+a*1.4,.7,1.98,.7,tire,wheel,plain,0,0,Math.PI/2),
+        part(x,.35,z+a*1.4,.44,2,.44,layer===body?chrome:steel,wheel,plain,0,0,Math.PI/2))
+      body.push(part(x,.35,z+a*1.4,.28,2.02,.28,steel,wheel,plain,0,0,Math.PI/2),
+        part(x,.44,z+a*2.25,1.89,.17,.17,iron),
+        part(x,.54,z+a*2.34,1.87,.034,.025,chrome),
+        part(x,.76,z+a*2.27,.83,.26,.049,tire),
+        part(x,.59,z+a*2.35,.43,.19,.03,0xffbc3d),
+        part(x+a*.85,1.2,z-.22,.097,.66,.092,iron,box,plain,0,0,a*.21),
+        part(x+a*.952,.48,z,.025,.04,4.1,iron),
+        part(x+a*.967,.724,z-.21,.012,.43,.012,iron),
+        part(x+a*.78,1.17,z+1.07,.11,.95,.073,color,box,plain,-.86,0,a*.22),
+        part(x+a*1.01,1.03,z+.76,.21,.12,.17,color))
+      if(taxi)body.push(part(x+a*.965,.726,z+.33,.39,.39,1,0xffffff,plane,seal,0,a*Math.PI/2))
       for(const b of [-1,1])body.push(
-        part(x+a*.673,.94,z+b*2.279,.45,.16,.055,b>0?0xffe0a5:0xee3a23,box,bulbs),
-        part(x+a*.97,.97,z+b*.6,.03,.04,.2,chrome))
+        part(x+a*.673,.8,z+b*2.279,.45,.16,.055,b>0?0xffe0a5:0xee3a23,box,bulbs),
+        part(x+a*.97,.83,z+b*.6,.03,.04,.2,chrome))
     }
-    damage.add('metal',x,1.08,z,2,1.71,4.63,[body],[
-      part(x,1.06,z,1.68,.31,2.61,iron,cabin,plain,.14),
-      part(x,.79,z+1.52,1.73,.35,1.15,0x2b2526,hull),
-      part(x-side*.91,.93,z+.15,.07,.66,1.04,0x282428,box,plain,.21),
-      part(x,1.18,z+1.46,1.81,.08,1.47,0x945721,box,plain,.64,0,.12),
-      part(x-side*1.22,.66,z,.14,1.04,1.19,0x9e631e,box,plain,0,side*.57,-side*.29)])
+    damage.add('car',x,.9,z,2,taxi?1.8:1.56,4.63,[body,wreck])
   }
+  const colors=[0xa32830,0x477197,0xdadce0,0x223453,0x9f3033,0x476a79]
   for(let i=0;i<7;i++)for(const side of [-1,1]){
     const z=-6-i*16
-    if(side===(i%2?-1:1))cab(side,z-1.9)
+    if(side===(i%2?-1:1))car(side,z-.85,yellow)
+    else car(side,z-5.65,colors[i%colors.length])
     const x=side*6.68,lz=z-5.28
     shadow(x,lz,1.41,2.09)
     part(x,.28,lz,.51,.27,.51,iron,round)

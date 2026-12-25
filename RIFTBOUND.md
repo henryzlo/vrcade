@@ -1,21 +1,21 @@
-# Spell Lab · Defend the avenue
+# Riftbound · Defend the avenue
 
 A first-time player should get an exciting result from pointing at a monster and firing. An experienced player should be able to save a shop by turning the attackers against each other. The test for each feature is whether it makes that second outcome more satisfying or easier to understand.
 
 ## How a run plays
 
-1. **Orchard Deli.** Both hands start with Fire. Shoot down the orange projectile or destroy its source before it fires. Step aside when a red shot heads your way.
-2. **Metro Books.** Blink to the ring. Use Gravity Well to pull in the fast wisps and feed it three fireballs. Try combining the two spells for a head start.
-3. **Eastside Café.** Learn Ward in time to parry the Bellkeeper's cannon. Destroy the blue generator to deal full damage, or silence the orange cannon first to buy time.
-4. **City Flowers.** Slice can detonate a well before the green Menders heal their allies.
-5. **Star Cinema.** Warp one enemy into another. Nine enemies put your combination of movement, defense and area damage to the test.
-6. **Union Station.** The Crowned Eye calls reinforcements at half health. The final result shows what survived, how many enemies fell and your personal best.
+1. **Orchard Deli.** Both hands start with Fire. Tap for quick shots or hold and release a bigger one. Shoot down the orange projectile or destroy its source before it fires. Step aside when a red shot heads your way.
+2. **Metro Books.** Blink to the ring. Grab a taxi and throw it at the Rook before it can summon a raven. Feed Gravity Well three small shots or one full charge.
+3. **Eastside Café.** Use Ward to parry the Bellkeeper's cannon. Time Freeze also lets you step around its volley. Destroy the blue generator to deal full damage, or silence the orange cannon first to buy time.
+4. **City Flowers.** Slice can detonate a well before the green Menders heal their allies. Watch for wolves summoned by the Huntsman.
+5. **Star Cinema.** Warp one enemy into another. Use a spiked Cinder to start a chain reaction among the twelve enemies and any animals they call.
+6. **Union Station.** Ashwing calls reinforcements at half health. Break the blue armor crystal and the orange fire crystal. Defeat the dragon and clear the remaining enemies to earn another upgrade and begin a harder lap.
 
 Movement between sites gives the player breathing room. Walk, look around or blink straight to the next ring. There is no time penalty for needing a break. Desktop and VR share the same combat rules.
 
 ## Progression
 
-New abilities arrive at fixed levels, even if a shop falls. Each of the first five clears also gives one upgrade from three choices and up to 12 HP of recovery. Every card works with abilities the player will have in the next fight. The game draws from offense, spellcraft and defense, with a fallback to another category when one runs out. It favors healing below half health and offers combinations based on earlier picks. A fresh run starts with Fire alone.
+New abilities arrive at fixed levels, even if a shop falls. Every clear gives one upgrade from three choices. You recover up to 12 HP between stops and up to 35 HP after the dragon. Every card works with abilities the player will have in the next fight. The game draws from offense, spellcraft and defense, with a fallback to another category when one runs out. It favors healing below half health and offers combinations based on earlier picks. A fresh run starts with Fire alone.
 
 | Starting choice | Follow-up | Change in play |
 | --- | --- | --- |
@@ -27,6 +27,14 @@ New abilities arrive at fixed levels, even if a shop falls. Each of the first fi
 A surviving shop pays for one redraw on that reward screen. A lost shop leaves a broken storefront and costs the redraw. It still pays the level reward so the player has a chance to recover. Lifetime rescues add two options to future choices. First responder opens at three saves and heals on shop interceptions. Rift walk opens at six. Starting health and basic spells stay the same for every run.
 
 A kill within four seconds extends the multiplier up to 5×. A hit resets the chain. Each intercepted shop attack adds 125 points. Each clear adds 200, a damage-free clear adds 300, and each remaining percent of building integrity adds five. The final results show the score and personal best.
+
+## Endless laps
+
+The first lap has 45 enemies before summons. The opening lesson stays the same. Each later encounter mixes required opponents with random ones and keeps bosses at the front. At most three main attackers and three animals are active together. Killing a summoner stops future calls. Animals already present finish their attacks.
+
+After Ashwing, return to Orchard Deli with the same score, health and build. Cars, shops and scenery reset. Each lap adds 18% of base health to enemies and increases wave sizes up to six extra opponents per stop. The opening shop gains four more opponents after the tutorial lap. Once the unique deck runs low, repeatable cards improve damage, parries, health, healing, combo limits and rescue points. The run ends when the player runs out of health.
+
+[Dragon practice](https://henryzlo.github.io/vrcade/?magic#dragon) isolates the Union Station fight. All abilities are available without the card upgrades. Victory and defeat each offer a rematch. Neither changes score records or lifetime rescues.
 
 ## Choosing a power
 

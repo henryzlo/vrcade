@@ -32,7 +32,7 @@ export function hud(T,camera,renderer,game,hands,menuButton){
     line(game.title,56,145,'800 62')
     const rows=xr?game.controls:game.mouse
     rows.forEach(([key,what],i)=>{
-      const y=222+i*58
+      const y=rows.length>7?201+i*374/(rows.length-1):222+i*58
       line(key,56,y,'700 34',ink)
       line(what,425,y,'500 34')
     })

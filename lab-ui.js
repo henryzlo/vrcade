@@ -99,15 +99,15 @@ export function labUI(T,camera,run,play){
     c.clearRect(0,0,1440,710)
     box(c,7,7,1426,696,46,'#0b091ff7','#80699c')
     const center=(t,y,size,color)=>text(c,t,720,y,size,color,'center',1320)
-    center('INCURSION  '+(run.level+1)+' / '+levels.length+'     •     '+run.site.name.toUpperCase()+'     •     '+run.score.toLocaleString()+' PTS',78,34,gold)
-    center(won?'The crown falls':'The street fell',202,84,won?gold:'#ff879b')
-    center(run.saved+' buildings saved     •     '+run.kills+' defeated     •     '+run.parries+' parries',282,41,white)
-    center('Personal best    '+run.best.toLocaleString(),366,43,mint)
+    center((run.practice?'DRAGON PRACTICE':'LAP '+run.lap+'     •     LEVEL '+run.number)+'     •     '+run.site.name.toUpperCase()+'     •     '+run.score.toLocaleString()+' PTS',78,34,gold)
+    center(won?'Victory · Ashwing defeated':run.practice?'Ashwing prevailed':'Run ended',202,79,won?gold:'#ff879b')
+    center(run.saved+(run.saved===1?' building saved':' buildings saved')+'     •     '+run.kills+' defeated     •     '+run.parries+' parries',282,41,white)
+    center(run.practice?('Union Station   '+run.integrity+'% intact'):'Personal best    '+run.best.toLocaleString(),366,43,mint)
     const goal=run.rescues<3?'3 for First responder':'6 for Rift walk'
-    center('Lifetime rescues   '+run.rescues+(run.rescues<6?' / '+goal:'  •  All rescue rewards unlocked'),428,32,white)
+    center(run.practice?'Practice leaves your records unchanged':'Lifetime rescues   '+run.rescues+(run.rescues<6?' / '+goal:'  •  All rescue rewards unlocked'),428,32,white)
     box(c,304,475,832,112,56,gold)
     center(xr?'Press trigger to play again':'Click or press Enter to play again',549,39,ink)
-    center('A new run starts at level 1',655,32,white)
+    center(run.practice?(xr?'Hold the right stick to exit VR and select Riftbound':'Select Riftbound in the top bar for the campaign'):'A new run starts at level 1',655,32,white)
     menu.map.needsUpdate=true
   }
 
@@ -162,7 +162,7 @@ export function labUI(T,camera,run,play){
     c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,420,600)
     c.save()
     c.translate(210,172);c.scale(1.08,1.08)
-    printSpell(c,p.id,bg,fg,accent)
+    printSpell(c,p.art||p.id,bg,fg,accent)
     c.restore()
     const title=p.title.replace(/\b\w/g,l=>l.toUpperCase())
     label(c,title,210,359,'bold 46px Georgia, serif',fg,368)
@@ -201,7 +201,8 @@ export function labUI(T,camera,run,play){
       deck.key=key
       c.clearRect(0,0,1440,960)
       const learned=run.nextAbilities
-      const heading=learned?'Level '+(run.level+2)+'   ·   '+learned+' unlocked':'Final incursion'
+      const heading=run.level===levels.length-1?'Ashwing defeated   ·   Lap '+(run.lap+1)+' begins':
+        'Level '+(run.number+1)+'   ·   '+(learned?learned+' unlocked':levels[run.level+1].name)
       label(c,heading,720,51,'600 31px system-ui',brass)
       label(c,'Choose an upgrade',720,121,'54px Georgia, serif',paper)
       line(c,310,104,452,brass);line(c,988,104,1130,brass)

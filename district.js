@@ -2,7 +2,7 @@ import {breakage} from './breakage.js'
 import {curbside,landmarks} from './street.js'
 
 // A fictional stretch of the East Side at sundown.
-export function district(T,scene,fx,play=()=>{}){
+export function district(T,scene,fx,play=()=>{},onWreck){
   const root=new T.Group()
   scene.add(root)
   const sun=new T.DirectionalLight(0xffcd8c,3.1)
@@ -39,7 +39,7 @@ export function district(T,scene,fx,play=()=>{}){
       }`
   }))
   root.add(sky)
-  const damage=breakage(T,root,fx,play,paint)
+  const damage=breakage(T,root,fx,play,paint,onWreck)
   const box=new T.BoxGeometry(),plane=new T.PlaneGeometry(),round=new T.CylinderGeometry(.5,.5,1,9)
   const plain=new T.MeshLambertMaterial(),bulbs=new T.MeshBasicMaterial()
   const batches=new Map(),dummy=new T.Object3D()
@@ -70,8 +70,8 @@ export function district(T,scene,fx,play=()=>{}){
     g.addColorStop(0,'#130f1ded');g.addColorStop(.48,'#191324ae');g.addColorStop(1,'#1c193000')
     c.fillStyle=g;c.fillRect(0,0,128,128)
   }),transparent:true,depthWrite:false})
-  const shadow=(x,z,w,d)=>part(x,.147,z,w,d,1,0xffffff,plane,shade,-Math.PI/2)
-  const under=new T.InstancedMesh(plane,shade.clone(),3)
+  const shadow=(x,z,w,d,y=.147)=>part(x,y,z,w,d,1,0xffffff,plane,shade,-Math.PI/2)
+  const under=new T.InstancedMesh(plane,shade.clone(),6)
   under.material.opacity=.69
   under.frustumCulled=false
   under.count=0
@@ -138,7 +138,8 @@ export function district(T,scene,fx,play=()=>{}){
     damage.step(dt,pos,holes)
   }
   return {root,sites,reset,activate,step,damage:(i,ratio)=>sites[i].setHealth(ratio),
-    trace:damage.trace,contact:damage.contact,cut:damage.cut,blast:damage.blast}
+    trace:damage.trace,contact:damage.contact,cut:damage.cut,blast:damage.blast,
+    avoidCars:damage.avoidCars,liftCar:damage.liftCar,burst:damage.burst}
 }
 
 function avenue({T,root,part,paint,box,random},load){

@@ -1,6 +1,6 @@
 import {gauntlet} from './gauntlets.js'
 
-export function mobility(T,scene,rig,camera,hands,run,fx){
+export function mobility(T,scene,rig,camera,hands,run,fx,city){
   const V=T.Vector3,up=new V(0,1,0)
   const heading=new V(),stride=new V(),delta=new V(),destination=new V()
   const gloves=hands.map(()=>gauntlet(T))
@@ -61,7 +61,9 @@ export function mobility(T,scene,rig,camera,hands,run,fx){
     destination.copy(pos).addScaledVector(stride,blink?7.5:dt*(xr?2:3.8))
     destination.x=clamp(destination.x,-6,6)
     const street=run.site.z
-    destination.z=clamp(destination.z,Math.max(-92,travel?street:street-3.5),Math.min(5,street+(travel?20:5)))
+    const near=Math.max(-92,travel?street:street-3.5),far=Math.min(5,street+(travel?20:5))
+    destination.z=clamp(destination.z,near,far)
+    city.avoidCars(destination,near,far)
     delta.subVectors(destination,pos)
     if(blink&&delta.lengthSq()>.01){
       const upgraded=run.has('step')
